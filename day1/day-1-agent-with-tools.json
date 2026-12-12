@@ -1,0 +1,167 @@
+{
+  "name": "day-1-workflow3",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -400,
+        0
+      ],
+      "id": "797ecfeb-8026-44a6-80af-f8e47bd76cf8",
+      "name": "When chat message received",
+      "webhookId": "e84d98a0-1bf6-445a-854a-44e1cd77fb12"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a helpful assistant. Use get_time for date/time questions and the calculator for math. Keep answers short. Reply in plain text only. Do not use LaTeX, markdown, or special symbols"
+            },
+            {
+              "content": "={{ $json.chatInput }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -176,
+        0
+      ],
+      "id": "fe030e41-9cba-4c15-a85c-0f7867e91164",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "EjhbqBc8AGZiTM0m",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d0ddcc0e-980a-4fbb-8487-cd3a9871c6fd",
+              "name": "response",
+              "value": "={{ $json.output[0].content[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        176,
+        0
+      ],
+      "id": "212ff751-1ce3-4d31-bd0e-2b5a48abeb6c",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        208
+      ],
+      "id": "f1a13be6-4a71-4236-ace8-17330e703d45",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "operation": "formatDate",
+        "date": "={{ $now.setZone(\"Asia/Kolkata\") }}",
+        "format": "custom",
+        "customFormat": "HH:mm, dd-MM-yyyy",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dateTimeTool",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        208
+      ],
+      "id": "31ede26f-f796-4c24-813c-9023334206d1",
+      "name": "Date & Time"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "Message a model",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Date & Time": {
+      "ai_tool": [
+        [
+          {
+            "node": "Message a model",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c65dd3a4-90dd-447c-b9e0-8b6aca333946",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "04160cb5bf7b948f977d9a2c71db7da75d47e0e7a91c4a6027854359f66beb4d"
+  },
+  "nodeGroups": [],
+  "id": "a0va1iMbAX9g6CLw",
+  "tags": []
+}
