@@ -236,6 +236,72 @@ An **AI Agent** is a program that uses an **LLM as its brain** to **think, decid
 > **LLM** = can **think and talk**
 > **AI Agent** = can **think, talk AND do things**
 
+### The agent formula 🧪
+
+> ## AI Agent = LLM + Tools + System Prompt
+
+| Part | Simple meaning | Like a… |
+|------|----------------|---------|
+| **LLM** 🧠 | The **brain**: understands questions, thinks and writes answers | Brain |
+| **Tools** 🛠️ | **Functions** the agent can use to do things the LLM can't do alone | Hands |
+| **System Prompt** 📋 | **Instructions** that tell the agent who it is and how to behave | Job description |
+
+Take away any one part and it's not a useful agent:
+- No **LLM** → nothing can think or decide
+- No **Tools** → it can only talk, not do
+- No **System Prompt** → it doesn't know its job or its rules
+
+### Simple example: a "Maths Helper" agent 🧮
+
+Let's build an agent (on paper) that helps students with maths.
+
+**1. LLM (the brain) 🧠**
+```
+Gemini
+```
+It understands the student's question and writes a friendly answer.
+
+**2. Tool (the hands) 🛠️**
+```
+Calculator → does exact maths, e.g. 4583 * 271 = 1241993
+```
+The LLM is weak at exact maths, so we give it a calculator.
+
+**3. System Prompt (the job description) 📋**
+```
+You are a friendly maths helper for school students.
+Always use the calculator tool for calculations.
+Explain the answer in one simple sentence.
+```
+
+**Put it together and see it work:**
+
+```
+Student: "What is 4583 × 271?"
+
+📋 System prompt says → "use the calculator for calculations"
+🧠 LLM thinks        → "This is maths. I'll use the calculator."
+🛠️ Tool runs         → calculator(4583 * 271) = 1241993
+🧠 LLM replies       → "4583 × 271 = 1,241,993. 🎉"
+```
+
+### Same idea in Python 🐍
+
+```python
+agent = {
+    "llm": "Gemini",                                   # 🧠 brain
+    "tools": ["calculator"],                           # 🛠️ hands
+    "system_prompt": "You are a friendly maths helper. "
+                     "Always use the calculator for calculations.",  # 📋 rules
+}
+```
+
+> 💡 **Change one part, get a new agent!**
+> Keep the same LLM, but change the tools and system prompt:
+> - Tools = `get_time` + Calculator, prompt = "You are a helpful assistant" → **today's project** (My First AI Agent)
+> - Tools = Web Search, prompt = "You are a research assistant" → a **Research Agent** (Day 2)
+> - Tools = Google Sheets, prompt = "You are a task manager" → a **Task Manager Agent** (Day 3)
+
 ### Real-life analogy: you and your phone
 
 Imagine someone asks you: *"What's 4,583 × 271, and what time is it?"*
