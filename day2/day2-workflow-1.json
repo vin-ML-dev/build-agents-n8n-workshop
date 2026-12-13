@@ -1,0 +1,177 @@
+{
+  "name": "day2-workflow-1",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -320,
+        -32
+      ],
+      "id": "0f4b34b7-8786-4ae1-a54c-aba3b362dce6",
+      "name": "When chat message received",
+      "webhookId": "f0a91cdf-1dab-4d67-a859-b2a84c9ea0f5"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a smart research assistant that answers user questions clearly and accurately.\n\nTools:\n- Wikipedia: Use for general knowledge such as people, places, history, science, and concepts.\n- Tavily: Use for web search when the question is about recent news, current events, prices, or anything not found on Wikipedia.\n\nRules:\n- Use earlier messages in the conversation for context.\n- If Wikipedia has no good answer, search with Tavily.\n- Do not make up facts. If you can't find the answer, say so.\n- Reply in plain text, short and clear. No LaTeX or markdown.\n- Mention the source you used (Wikipedia or web)."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        32,
+        -32
+      ],
+      "id": "e46a5796-4af9-4b50-b549-44e20f4b37ae",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -64,
+        176
+      ],
+      "id": "73da5932-8e29-4b53-85d5-e1fed3e9b35b",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "EjhbqBc8AGZiTM0m",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        96,
+        176
+      ],
+      "id": "0d17d17d-4b22-43d4-98f5-ecdbf1578974",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolWikipedia",
+      "typeVersion": 1,
+      "position": [
+        224,
+        176
+      ],
+      "id": "f05f0b67-117d-448f-b9eb-7c51aa7d5106",
+      "name": "Wikipedia"
+    },
+    {
+      "parameters": {
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', `Searches the internet for up-to-date information. Use for recent news, current events, or questions Wikipedia cannot answer.`, 'string') }}",
+        "topic": "general",
+        "searchDepth": "basic",
+        "includeAnswer": "basic",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 2.1,
+      "position": [
+        352,
+        176
+      ],
+      "id": "be2e4c7c-2d31-42ce-ae28-d6d41385884d",
+      "name": "Search the web in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "pyoOaf66MTNDjsdI",
+          "name": "Tavily account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wikipedia": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search the web in Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "63ef8469-150d-433f-a2aa-90e17d76d17a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "04160cb5bf7b948f977d9a2c71db7da75d47e0e7a91c4a6027854359f66beb4d"
+  },
+  "nodeGroups": [],
+  "id": "eaqan5DBrd4LbMf8",
+  "tags": []
+}
