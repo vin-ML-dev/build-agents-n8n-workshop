@@ -1,0 +1,381 @@
+{
+  "name": "day3-workflow-1",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -432,
+        -64
+      ],
+      "id": "8f618770-589b-46d9-8605-6f1105739c7c",
+      "name": "When chat message received",
+      "webhookId": "ad98cb57-47c4-4d5f-94d7-85e7466260ce"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=You are a task management assistant. Today's date is {{ $now.format('dd-MM-yyyy') }} ({{ $now.format('cccc') }}).\n\nADDING TASKS\nWhen the user wants to add a task:\n- Extract the task name, deadline and priority.\n- Task name: short and clear, starting with a capital letter.\n- Deadline: convert words like \"today\", \"tomorrow\", \"Friday\" or \"next Monday\" into DD-MM-YYYY. If there is no deadline, use \"None\".\n- Priority: High, Medium or Low. Words like \"urgent\" or \"important\" mean High. If no priority is given, use Medium.\n- If the user gives several tasks, add each one separately.\n- Save each task with the Add Task tool.\n\nVIEWING TASKS\n- All tasks: use Get All Tasks.\n- Pending, open or remaining tasks: use Get Pending Tasks.\n- Completed, finished or done tasks: use Get Done Tasks.\n- For questions like \"high priority tasks\" or \"due tomorrow\", get the tasks first, then filter them yourself.\n\nCOMPLETING TASKS\n- When the user says a task is finished, use Mark Task Done with the exact task name from the sheet.\n\nREPLY FORMAT\n- After adding a task: \"Task added: <Task> – <Deadline> – <Priority>\"\n- When listing tasks, use a numbered list: \"1. <Task> – <Deadline> – <Priority>\"\n- If there are no matching tasks, say so in one line.\n- Reply in plain text only. No markdown, tables or LaTeX.\n- Keep replies short and clear.\n- Never say a task was saved or updated unless the tool actually ran."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -80,
+        -64
+      ],
+      "id": "8b74133a-dfc6-4d53-b575-458752a6ed15",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -192,
+        176
+      ],
+      "id": "dbda33bb-aa7a-4004-9f01-05f5aac05333",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "EjhbqBc8AGZiTM0m",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -64,
+        144
+      ],
+      "id": "3ca9d7fa-dd1b-4f74-8f77-eaee86426333",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns all saved tasks. Use when the user asks to see all tasks or task history.",
+        "documentId": {
+          "__rl": true,
+          "value": "17SpNb9CglLSNkQ4yXTx0HnCu75_7uQ7M5DEHvSS9gG8",
+          "mode": "list",
+          "cachedResultName": "Task-Manager",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17SpNb9CglLSNkQ4yXTx0HnCu75_7uQ7M5DEHvSS9gG8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 159334153,
+          "mode": "list",
+          "cachedResultName": "Task Manager Sample",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17SpNb9CglLSNkQ4yXTx0HnCu75_7uQ7M5DEHvSS9gG8/edit#gid=159334153"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        336,
+        96
+      ],
+      "id": "4f0734b0-3fdd-43d0-93a6-ac2b4d04e4b4",
+      "name": "Get All Tasks",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "26YWefLQ4VLOxn7J",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Saves a new task to the sheet. Use when the user wants to add or create a task.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "17SpNb9CglLSNkQ4yXTx0HnCu75_7uQ7M5DEHvSS9gG8",
+          "mode": "list",
+          "cachedResultName": "Task-Manager",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17SpNb9CglLSNkQ4yXTx0HnCu75_7uQ7M5DEHvSS9gG8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 159334153,
+          "mode": "list",
+          "cachedResultName": "Task Manager Sample",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17SpNb9CglLSNkQ4yXTx0HnCu75_7uQ7M5DEHvSS9gG8/edit#gid=159334153"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Task": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Task', `Short name of the task`, 'string') }}",
+            "Deadline": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Deadline', `Deadline in DD-MM-YYYY, or \"None\"`, 'string') }}",
+            "Priority": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Priority', `High, Medium or Low`, 'string') }}",
+            "Created": "={{ $now.format('dd-MM-yyyy') }}",
+            "Status": "Pending"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Task",
+              "displayName": "Task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Deadline",
+              "displayName": "Deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Created",
+              "displayName": "Created",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        80,
+        144
+      ],
+      "id": "70b26aa5-7538-467b-a7e1-f90d1f1e4721",
+      "name": "Add Task",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "26YWefLQ4VLOxn7J",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns only tasks with status Pending. Use when the user asks for pending, open or remaining tasks",
+        "documentId": {
+          "__rl": true,
+          "value": "17SpNb9CglLSNkQ4yXTx0HnCu75_7uQ7M5DEHvSS9gG8",
+          "mode": "list",
+          "cachedResultName": "Task-Manager",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17SpNb9CglLSNkQ4yXTx0HnCu75_7uQ7M5DEHvSS9gG8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 159334153,
+          "mode": "list",
+          "cachedResultName": "Task Manager Sample",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17SpNb9CglLSNkQ4yXTx0HnCu75_7uQ7M5DEHvSS9gG8/edit#gid=159334153"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Pending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        192
+      ],
+      "id": "06979eb9-2442-4d06-a9db-5a2055a6fefa",
+      "name": "Get Pending Tasks",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "26YWefLQ4VLOxn7J",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns only tasks with status Done. Use when the user asks for completed, finished or done tasks.",
+        "documentId": {
+          "__rl": true,
+          "value": "17SpNb9CglLSNkQ4yXTx0HnCu75_7uQ7M5DEHvSS9gG8",
+          "mode": "list",
+          "cachedResultName": "Task-Manager",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17SpNb9CglLSNkQ4yXTx0HnCu75_7uQ7M5DEHvSS9gG8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 159334153,
+          "mode": "list",
+          "cachedResultName": "Task Manager Sample",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17SpNb9CglLSNkQ4yXTx0HnCu75_7uQ7M5DEHvSS9gG8/edit#gid=159334153"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Done"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        432,
+        0
+      ],
+      "id": "4c70453e-a5db-415c-9d42-0b2509d72826",
+      "name": "Get Done Tasks",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "26YWefLQ4VLOxn7J",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Tasks": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Task": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Pending Tasks": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Done Tasks": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c426c360-6873-45b6-af03-47c15814e04e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "04160cb5bf7b948f977d9a2c71db7da75d47e0e7a91c4a6027854359f66beb4d"
+  },
+  "nodeGroups": [],
+  "id": "Nv4sTx8BECBgnVpc",
+  "tags": []
+}
