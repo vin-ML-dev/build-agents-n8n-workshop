@@ -1,0 +1,9 @@
+Name,Course,Marks,Status
+A,Python,85,Pass
+B,Data Science,92,Pass
+C,Python,38,Fail
+D,MLOps,76,Pass
+E,Data Science,45,Pass
+F,MLOps,29,Fail
+G,Python,64,Pass
+H,Data Science,88,Pass

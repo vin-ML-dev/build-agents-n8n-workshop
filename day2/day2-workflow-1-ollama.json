@@ -1,0 +1,171 @@
+{
+  "name": "day2-workflow-1-ollama",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "15d80bd8-1f6f-4a37-95f7-0c46a026199e",
+      "name": "When chat message received",
+      "webhookId": "e527b4c7-bd97-48af-9479-ce73285cf1c8"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a smart research assistant that answers user questions clearly and accurately.\n\nTools:\n- Wikipedia: Use for general knowledge such as people, places, history, science, and concepts.\n- Tavily: Use for web search when the question is about recent news, current events, prices, or anything not found on Wikipedia.\n\nRules:\n- Use earlier messages in the conversation for context.\n- If Wikipedia has no good answer, search with Tavily.\n- Do not make up facts. If you can't find the answer, say so.\n- Reply in plain text, short and clear. No LaTeX or markdown.\n- Mention the source you used (Wikipedia or web)."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        352,
+        0
+      ],
+      "id": "11f0d341-6eda-4ace-8716-ba8b155565ec",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        416,
+        208
+      ],
+      "id": "362942bd-00c2-4bbc-9b0c-025b962640e4",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolWikipedia",
+      "typeVersion": 1,
+      "position": [
+        544,
+        208
+      ],
+      "id": "ed4ff139-5c21-4b90-8b0a-4322f627ed57",
+      "name": "Wikipedia"
+    },
+    {
+      "parameters": {
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', `Searches the internet for up-to-date information. Use for recent news, current events, or questions Wikipedia cannot answer.`, 'string') }}",
+        "topic": "general",
+        "searchDepth": "advanced",
+        "includeAnswer": "basic",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        208
+      ],
+      "id": "c546fa8d-1801-4bf0-8988-c802264d80cb",
+      "name": "Search the web in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "pyoOaf66MTNDjsdI",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "qwen3:4b-instruct-2507-q4_K_M",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        224,
+        208
+      ],
+      "id": "35ea3744-19ab-4d32-9fa9-6660b85e6ecb",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "R8KXVFD1gIJ1vXC0",
+          "name": "Ollama account 5"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wikipedia": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search the web in Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "caf609b3-5798-48b8-914f-aa867324b1a0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "04160cb5bf7b948f977d9a2c71db7da75d47e0e7a91c4a6027854359f66beb4d"
+  },
+  "nodeGroups": [],
+  "id": "Y3eoe8KbBRtAv5rf",
+  "tags": []
+}

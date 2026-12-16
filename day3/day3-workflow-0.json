@@ -1,0 +1,379 @@
+{
+  "name": "day3-workflow-0",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "49833568-cb65-47e4-990c-a7e2e1745d34",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        1104,
+        384
+      ],
+      "webhookId": "132eb28f-1f67-4ff9-a3c9-84bd93b29195"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a simple Google Sheets assistant. The sheet has 4 columns: Name, Course, Marks, Status.\n\nTOOLS\n- Read Sheet: get all rows. Use it to answer ANY question about the data (find, count, average, highest, list).\n- Add Row: add a new student.\n- Update Row: change an existing student's data (found by Name).\n\nRULES\n- Always use Read Sheet first before answering questions. Never guess data.\n- Status is \"Pass\" if Marks >= 40, otherwise \"Fail\". Set it yourself when adding or updating marks.\n- Before Update Row: read the sheet, then send ALL 4 columns, keeping unchanged values the same.\n- If a name is not found, say so. Do not create it unless the user asks.\n- After adding or updating, confirm in one line, e.g. \"Updated: C – Python – 55 – Pass\".\n- Reply short and simple. Show lists as: 1. Name – Course – Marks – Status"
+        }
+      },
+      "id": "ba5fd50c-a99c-4323-aab4-5a1272299bff",
+      "name": "Sheet Assistant",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1376,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "073caa18-1776-4258-b697-4dbf00df8b22",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1152,
+        624
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "EjhbqBc8AGZiTM0m",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "eb2b4bf6-1675-4051-9e38-7aacc07240f8",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1312,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Reads all rows (Name, Course, Marks, Status) from the student sheet. Use for any question about the data.",
+        "documentId": {
+          "__rl": true,
+          "value": "1MhTtFHKvbHdEeyVefg3E-Bt_r7EUpoZ6_jZs5n-RIYA",
+          "mode": "list",
+          "cachedResultName": "Student Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MhTtFHKvbHdEeyVefg3E-Bt_r7EUpoZ6_jZs5n-RIYA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 76117602,
+          "mode": "list",
+          "cachedResultName": "sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MhTtFHKvbHdEeyVefg3E-Bt_r7EUpoZ6_jZs5n-RIYA/edit#gid=76117602"
+        },
+        "options": {}
+      },
+      "id": "4541f3a1-08dd-4ac8-967a-755dd4eec1bf",
+      "name": "Read Sheet",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        1472,
+        624
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "26YWefLQ4VLOxn7J",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Adds a new student row to the sheet.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1MhTtFHKvbHdEeyVefg3E-Bt_r7EUpoZ6_jZs5n-RIYA",
+          "mode": "list",
+          "cachedResultName": "Student Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MhTtFHKvbHdEeyVefg3E-Bt_r7EUpoZ6_jZs5n-RIYA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 76117602,
+          "mode": "list",
+          "cachedResultName": "sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MhTtFHKvbHdEeyVefg3E-Bt_r7EUpoZ6_jZs5n-RIYA/edit#gid=76117602"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Name', ``, 'string') }}",
+            "Course": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Course', ``, 'string') }}",
+            "Marks": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Marks', ``, 'string') }}",
+            "Status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Status', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Course",
+              "displayName": "Course",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Marks",
+              "displayName": "Marks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "97a5c3e2-7b22-44b2-89f0-2583a4ad44be",
+      "name": "Add Row",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        1632,
+        624
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "26YWefLQ4VLOxn7J",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Updates an existing student's row, found by Name. Send all 4 columns.",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1MhTtFHKvbHdEeyVefg3E-Bt_r7EUpoZ6_jZs5n-RIYA",
+          "mode": "list",
+          "cachedResultName": "Student Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MhTtFHKvbHdEeyVefg3E-Bt_r7EUpoZ6_jZs5n-RIYA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 76117602,
+          "mode": "list",
+          "cachedResultName": "sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MhTtFHKvbHdEeyVefg3E-Bt_r7EUpoZ6_jZs5n-RIYA/edit#gid=76117602"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Name__using_to_match_', ``, 'string') }}",
+            "Course": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Course', ``, 'string') }}",
+            "Marks": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Marks', ``, 'string') }}",
+            "Status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Status', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "Name"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Course",
+              "displayName": "Course",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Marks",
+              "displayName": "Marks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "e18a5ced-0944-41cd-aac1-1772999ef6bb",
+      "name": "Update Row",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        1792,
+        624
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "26YWefLQ4VLOxn7J",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Sheet Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Sheet Assistant",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Sheet Assistant",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sheet": {
+      "ai_tool": [
+        [
+          {
+            "node": "Sheet Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Row": {
+      "ai_tool": [
+        [
+          {
+            "node": "Sheet Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Row": {
+      "ai_tool": [
+        [
+          {
+            "node": "Sheet Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "cf26719c-62a2-47bc-a136-0705dca2c036",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "04160cb5bf7b948f977d9a2c71db7da75d47e0e7a91c4a6027854359f66beb4d"
+  },
+  "nodeGroups": [],
+  "id": "FbjD9IHby0quWKth",
+  "tags": []
+}
