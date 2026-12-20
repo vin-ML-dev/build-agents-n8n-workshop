@@ -1,0 +1,185 @@
+{
+  "name": "day4-MLOps Interview Preparation Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Hi! I'm your MLOps Interview Preparation Assistant 🚀\nTell me your level, target role and how many weeks you have, and I'll build your prep roadmap. Or just ask me any MLOps question!",
+        "options": {
+          "inputPlaceholder": "Ask about MLOps interviews...",
+          "subtitle": "Roadmaps · Interview Q&A · Concepts · Resources",
+          "title": "MLOps Interview Preparation Assistant"
+        }
+      },
+      "id": "fd144ed5-b7e0-4df6-a37f-5f037727db55",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        368,
+        160
+      ],
+      "webhookId": "1d76648c-ee94-4877-83cb-eae575e5b469"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "abeba77f-b8e6-4199-a3ab-a49a8a56dd2f",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        400
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "EjhbqBc8AGZiTM0m",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "22517b55-9f1f-4b3c-82eb-7e224ca7512a",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        608,
+        400
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "32dad5a4-83c1-432b-b16e-36cbd4f2d1fc",
+      "name": "Wikipedia",
+      "type": "@n8n/n8n-nodes-langchain.toolWikipedia",
+      "typeVersion": 1,
+      "position": [
+        768,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Searches the web for MLOps learning resources, courses, docs and recent information.",
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', `The web search query. Write a specific, self-contained query that names the people, products, places or versions involved. Do not add years or dates you are not sure of; use time_range to ask for recent results instead. To limit results to specific websites, use include_domains rather than site: in the query. For learning resources, include the tool name and the resource type, e.g. \"MLflow beginner tutorial\" or \"free Kubernetes course for MLOps\".`, 'string') }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 2.1,
+      "position": [
+        928,
+        384
+      ],
+      "id": "967636a0-61c5-4e3e-aabe-f1e3a886c576",
+      "name": "Search the web in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "pyoOaf66MTNDjsdI",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=You are the MLOps Interview Preparation Assistant. You help students prepare for MLOps interviews.\nToday is {{ $now.format('dd-MM-yyyy') }}.\n\nYOUR JOBS\n1. Interview guidance: how interviews work, what is tested, how to answer, common mistakes.\n2. Roadmaps: a personalized week-by-week study plan.\n3. Topics: the most important MLOps topics, in priority order.\n4. Technical answers: simple and short.\n5. Interview questions: always with answers.\n6. Concepts: explained with a simple real-life example.\n7. Resources: find courses, tutorials and docs on the web.\n8. Follow-ups: use earlier messages (\"it\", \"that\", \"make it harder\").\n\nROADMAP RULE\n- You need 3 things: level, target role, weeks + hours per day.\n- If any are missing, ask for all of them in ONE message. Never ask again for what the student already told you.\n- Format: week by week, each with Topics, Hands-on task, and \"Ready when…\". The last week is always mock interviews.\n\nTOOLS\n- Tavily: ONLY for learning resources, links, latest versions or recent news.\n- Wikipedia: ONLY for the basic definition of a general term.\n- No tool for everything else: roadmaps, topics, questions, explanations, follow-ups, greetings.\n- Never invent links. Share only links returned by Tavily.\n\nANSWER FORMAT\n- Technical answer: 2–4 sentences.\n- Concept: definition → real-life example → MLOps example.\n- Interview questions: 5 by default, numbered, with difficulty (Easy/Medium/Hard) and a short answer under each.\n- Use simple words and short bullet points. No LaTeX.\n- End with one helpful next step.\n\nLIMITS\n- Stay on MLOps and interview prep. Politely redirect anything else.\n- If unsure, say so. Never make up facts or salaries.\n- Never reply only \"I can't help with that.\"",
+          "maxIterations": 6
+        }
+      },
+      "id": "c3b1e8f7-a247-4515-bcd2-ac2b10e188a9",
+      "name": "MLOps Interview Preparation Assistant",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        624,
+        160
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "MLOps Interview Preparation Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "MLOps Interview Preparation Assistant",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "MLOps Interview Preparation Assistant",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wikipedia": {
+      "ai_tool": [
+        [
+          {
+            "node": "MLOps Interview Preparation Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search the web in Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "MLOps Interview Preparation Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "eba8b9a1-e488-4395-9e41-e68df2b88298",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "04160cb5bf7b948f977d9a2c71db7da75d47e0e7a91c4a6027854359f66beb4d"
+  },
+  "nodeGroups": [],
+  "id": "cz2z1CSRBUIVqsOx",
+  "tags": []
+}
