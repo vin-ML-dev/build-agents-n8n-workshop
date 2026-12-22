@@ -3,13 +3,13 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Day 1 - Chat with a PDF\n**Part A (top):** open the form, upload `shopanywhere_faq.pdf`. The PDF is loaded → split into chunks → embedded with Gemini → stored in the Simple Vector Store.\n\n**Part B (bottom):** open the chat and ask questions. The AI Agent searches the same store (same memory key `shopanywhere_faq`) and answers from the PDF.\n\nSimple Vector Store lives in n8n's memory: it is wiped when n8n restarts. Day 2 fixes this with Qdrant.",
+        "content": "## Day 1 - Chat with a PDF\n**Part 1 (top): Prepare the documents.** Click **Execute workflow**, open the form and upload `shopanywhere_faq.pdf`. The PDF is loaded, split into chunks, embedded with Gemini and stored in the Simple Vector Store.\n\n**Part 2 (bottom): Answer questions.** Click **Open chat** and ask questions. The AI Agent searches the same store (memory key `shopanywhere_faq`) and answers from the PDF.\n\n**Note:** the Simple Vector Store is cleared when n8n restarts. Upload the PDF again if that happens.",
         "height": 380,
         "width": 380,
         "color": 5
       },
       "id": "04de0055-fec1-4dea-b97f-ef7f0f8c8502",
-      "name": "Note 0",
+      "name": "Day 1 Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
