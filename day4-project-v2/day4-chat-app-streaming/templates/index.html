@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MLOps Interview Preparation Assistant</title>
+<style>
+  :root { --ink:#17302b; --muted:#5d716c; --line:#d5dfdb; --bg:#f1f5f3; --main:#0f6b57; --err:#a3281e; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui,"Segoe UI",Roboto,sans-serif; }
+  button, input, textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; border-radius:8px; border:1px solid var(--line); background:#fff; padding:8px 14px; }
+  button.main { background:var(--main); border-color:var(--main); color:#fff; font-weight:600; }
+  button:disabled { opacity:.55; cursor:default; }
+  :focus-visible { outline:3px solid #7fc4b2; outline-offset:1px; }
+  input, textarea { width:100%; padding:11px 12px; border:1px solid #a9bab4; border-radius:8px; background:#fff; }
+
+  #setup { margin:auto; width:min(520px,100%); padding:24px; }
+  #setup h1 { font-size:28px; line-height:1.2; margin:0 0 8px; }
+  #setup p { color:var(--muted); margin:0 0 24px; }
+  #setup label { display:block; font-weight:600; margin-bottom:6px; }
+  #setup .main { width:100%; margin-top:12px; padding:11px; }
+  #setup ol { margin:28px 0 0; padding-left:20px; color:var(--muted); font-size:15px; }
+  .error { color:var(--err); }
+  #setup .error { margin:8px 0 0; }
+
+  #app { flex:1; min-height:0; display:flex; flex-direction:column; }
+  header { display:flex; gap:8px; align-items:center; padding:10px 16px; background:#fff; border-bottom:1px solid var(--line); }
+  header strong { flex:1; line-height:1.25; }
+  header button { font-size:14px; padding:6px 10px; white-space:nowrap; }
+  #messages { flex:1; overflow-y:auto; }
+  .col { width:min(780px,100%); margin:0 auto; padding:16px; }
+  .msg { width:fit-content; max-width:88%; padding:10px 14px; border-radius:12px; margin-bottom:12px; overflow-wrap:anywhere; }
+  .user { margin-left:auto; background:var(--main); color:#fff; white-space:pre-wrap; }
+  .bot { background:#fff; border:1px solid var(--line); }
+  .bot > :first-child { margin-top:0; } .bot > :last-child { margin-bottom:0; }
+  .bot h1,.bot h2,.bot h3,.bot h4 { font-size:17px; margin:14px 0 4px; }
+  .bot ul,.bot ol { padding-left:22px; } .bot pre { overflow-x:auto; background:var(--bg); padding:10px; border-radius:6px; }
+  .bot a { color:var(--main); }
+  .wait { color:var(--muted); }
+  #form { display:flex; gap:8px; align-items:flex-end; }
+  #text { resize:none; max-height:150px; }
+  #form button { padding:11px 18px; }
+</style>
+</head>
+<body>
+
+<!-- Screen 1: paste the URL -->
+<main id="setup">
+  <h1>MLOps Interview Preparation Assistant</h1>
+  <p>Connect the agent you built in n8n and start chatting.</p>
+  <form id="setup-form">
+    <label for="url">Your n8n Chat URL</label>
+    <input id="url" type="url" required placeholder="http://localhost:5678/webhook/your-id/chat">
+    <div id="setup-error" class="error" role="alert"></div>
+    <button class="main">Start chat</button>
+  </form>
+  <ol>
+    <li>In n8n, open the <b>When chat message received</b> node.</li>
+    <li>Turn on <b>Make Chat Publicly Available</b>.</li>
+    <li>Publish the workflow, then copy the <b>Chat URL</b>.</li>
+  </ol>
+</main>
+
+<!-- Screen 2: chat -->
+<div id="app" hidden>
+  <header>
+    <strong>MLOps Interview Preparation Assistant</strong>
+    <button id="new">New chat</button>
+    <button id="change">Change URL</button>
+  </header>
+  <main id="messages"><div class="col" id="list" aria-live="polite"></div></main>
+  <div class="col" style="padding-top:8px">
+    <form id="form">
+      <textarea id="text" rows="1" aria-label="Your message" placeholder="Ask about MLOps interviews"></textarea>
+      <button class="main" id="send">Send</button>
+    </form>
+  </div>
+</div>
+
+<script src="/static/marked.min.js"></script>
+<script src="/static/purify.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let chatUrl = "", sessionId = "";
+
+// Remember the URL in this browser
+const load = () => { try { return localStorage.getItem("n8nUrl") || ""; } catch { return ""; } };
+const save = url => { try { localStorage.setItem("n8nUrl", url); } catch {} };
+
+function add(kind, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + kind;
+  if (kind === "bot") {
+    div.innerHTML = DOMPurify.sanitize(marked.parse(text));
+    div.querySelectorAll("a").forEach(a => { a.target = "_blank"; a.rel = "noopener"; });
+  } else div.textContent = text;
+  $("list").append(div);
+  div.scrollIntoView({ block: kind === "bot" ? "start" : "end" });
+  return div;
+}
+
+function newChat() {
+  // A new ID means a new conversation in the agent's memory
+  sessionId = Date.now().toString(36) + Math.random().toString(36).slice(2);
+  $("list").innerHTML = "";
+  add("bot", `Hi! I am your **MLOps Interview Preparation Assistant**. I can help you with:
+
+- Interview roadmaps made for you
+- Important MLOps topics to study
+- Interview questions with answers
+- Simple explanations with examples
+- Free learning resources from the web
+
+To get a roadmap, tell me your **level**, **target role** and **how many weeks** you have.`);
+  $("text").focus();
+}
+
+async function send(text) {
+  text = text.trim();
+  if (!text || $("send").disabled) return;
+  const mySession = sessionId;
+  add("user", text);
+  $("text").value = ""; $("text").style.height = "";
+  $("send").disabled = true;
+  const wait = add("bot wait", "Thinking…");
+  let answer = "", bubble = null;
+  const show = () => {
+    if (mySession !== sessionId) return;            // a new chat was started
+    if (!bubble) { wait.remove(); bubble = add("bot", ""); }
+    bubble.innerHTML = DOMPurify.sanitize(marked.parse(answer));
+    bubble.querySelectorAll("a").forEach(a => { a.target = "_blank"; a.rel = "noopener"; });
+  };
+  try {
+    const res = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: chatUrl, sessionId: mySession, message: text })
+    });
+    // Read the answer piece by piece and update the bubble each time
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      answer += decoder.decode(value, { stream: true });
+      show();
+    }
+  } catch {
+    answer += "\n\nConnection lost. Is the Flask app still running?";
+    show();
+  }
+  $("send").disabled = false;
+}
+
+$("setup-form").onsubmit = e => {
+  e.preventDefault();
+  const url = $("url").value.trim();
+  if (!/\/webhook\/[\w-]+\/chat\/?$/.test(url)) {
+    $("setup-error").textContent = "This is not an n8n Chat URL. It should end with /chat.";
+    return;
+  }
+  $("setup-error").textContent = "";
+  chatUrl = url; save(url);
+  $("setup").hidden = true; $("app").hidden = false;
+  newChat();
+};
+$("change").onclick = () => { $("app").hidden = true; $("setup").hidden = false; $("url").focus(); };
+$("new").onclick = newChat;
+$("form").onsubmit = e => { e.preventDefault(); send($("text").value); };
+$("text").oninput = e => { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + 2 + "px"; };
+$("text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send($("text").value); } };
+$("url").value = load();
+</script>
+</body>
+</html>
