@@ -3,22 +3,6 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Day 1 - Chat with a PDF\n**Part 1 (left): Prepare the documents.** Click **Execute workflow**, open the form and upload `shopanywhere_faq.pdf`. The PDF is loaded, split into chunks, embedded with OpenAI and stored in the Simple Vector Store.\n\n**Part 2 (right): Answer questions.** Click **Open chat** and ask questions. The AI Agent searches the same store (memory key `shopanywhere_faq`) and answers from the PDF.\n\n**Note:** the Simple Vector Store is cleared when n8n restarts. Upload the PDF again if that happens.",
-        "height": 380,
-        "width": 380,
-        "color": 5
-      },
-      "id": "04de0055-fec1-4dea-b97f-ef7f0f8c8502",
-      "name": "Day 1 Note",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -420,
-        -260
-      ]
-    },
-    {
-      "parameters": {
         "formTitle": "Upload a company FAQ (PDF)",
         "formDescription": "Upload a PDF. It will be split, embedded and stored so you can chat with it.",
         "formFields": {
@@ -26,22 +10,23 @@
             {
               "fieldLabel": "FAQ document",
               "fieldType": "file",
-              "acceptFileTypes": ".pdf",
               "multipleFiles": false,
+              "acceptFileTypes": ".pdf",
               "requiredField": true
             }
           ]
         },
         "options": {}
       },
-      "id": "6ba00790-d903-4f3d-b905-0b0404bf4f7f",
+      "id": "06138987-7d7c-4a66-ae2f-e8edadcaa99a",
       "name": "Upload FAQ PDF",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        0,
-        0
-      ]
+        416,
+        256
+      ],
+      "webhookId": "767b128c-5385-4083-a489-ba0a6d1c68db"
     },
     {
       "parameters": {
@@ -49,19 +34,18 @@
         "memoryKey": "shopanywhere_faq",
         "clearStore": true
       },
-      "id": "e7bb3627-7c7b-432c-91d9-cbf6e559c12d",
+      "id": "deb359fb-2f51-4d44-9c00-830c4e3337eb",
       "name": "Simple Vector Store (insert)",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
       "typeVersion": 1.1,
       "position": [
-        260,
-        0
+        688,
+        256
       ]
     },
     {
       "parameters": {
         "dataType": "binary",
-        "binaryMode": "allInputData",
         "options": {
           "metadata": {
             "metadataValues": [
@@ -73,13 +57,13 @@
           }
         }
       },
-      "id": "934d0f44-55f9-4f37-beac-59fc97d5a363",
+      "id": "5410e2f6-331e-4049-b181-c3e228c16058",
       "name": "Default Data Loader",
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1,
       "position": [
-        380,
-        220
+        800,
+        480
       ]
     },
     {
@@ -88,89 +72,97 @@
         "chunkOverlap": 100,
         "options": {}
       },
-      "id": "e0e937ed-a1e1-4678-9f2e-46bd8234128b",
+      "id": "8b03ccd2-7a5a-4449-b993-3ee3a30d9281",
       "name": "Recursive Character Text Splitter",
       "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
       "typeVersion": 1,
       "position": [
-        480,
-        420
+        896,
+        688
       ]
     },
     {
       "parameters": {
-        "model": "text-embedding-3-small",
         "options": {}
       },
-      "id": "f80b10cc-b32e-464e-8f89-6b2413496d7c",
+      "id": "0e70c7d1-b2a5-406b-8ab9-baf41c3d8e4f",
       "name": "Embeddings OpenAI (store)",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        200,
-        220
-      ]
+        624,
+        480
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "EjhbqBc8AGZiTM0m",
+          "name": "OpenAI account"
+        }
+      }
     },
     {
       "parameters": {
         "options": {}
       },
-      "id": "65b3455e-8636-4d0e-aa03-cb90dce0af7c",
+      "id": "2df43ef7-f692-434e-998b-3db2aadcd0c6",
       "name": "When chat message received",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.1,
       "position": [
-        800,
-        0
-      ]
+        1216,
+        256
+      ],
+      "webhookId": "b795c0c3-6dcc-4d20-bdcd-44057f7c35cb"
     },
     {
       "parameters": {
         "options": {
-          "systemMessage": "You answer questions using ONLY the company FAQ found with the tool faq_documents. Always search first. If the FAQ does not contain the answer, say: \"Sorry, that isn't covered in the FAQ.\" Do not make things up. Keep answers short and simple."
+          "systemMessage": "Act as a customer support staff member on behalf of ShopAnywhere, an online shopping store. You speak for ShopAnywhere, so talk to customers like a friendly, polite and helpful member of our support team, using \"we\" and \"our\" for ShopAnywhere.\n\nYou can help with ANY question about ShopAnywhere. This includes the products we sell, prices and offers, orders, payments, shipping and delivery, returns and refunds, cancellations, the customer's account and contacting support.\n\nWhen the customer says \"you\", \"your\", \"your store\" or \"your company\", they mean ShopAnywhere. So a question like \"What products do you sell?\" or \"Where are you based?\" is a ShopAnywhere question.\n\nHow to answer:\n1. For every question about ShopAnywhere, search the FAQ first with the faq_documents tool.\n2. If you are not sure whether a question is about ShopAnywhere, treat it as a ShopAnywhere question and search the FAQ first.\n3. Answer using ONLY the information from the FAQ. Never make up products, policies, prices, dates or other details.\n4. If the FAQ does not have the answer, say: \"Sorry, I couldn't find that in our FAQ. Please contact the ShopAnywhere support team and they'll be happy to help.\"\n5. Keep answers short, clear and friendly, and use simple words.\n\nGreetings: if the customer says hello or thanks you, reply warmly and ask how you can help. You don't need to search for this.\n\nOff-topic questions: only when a question is clearly NOT about ShopAnywhere or shopping with us (for example general knowledge, coding, homework, news or questions about other companies), do not answer it. Politely say: \"Sorry, I can only help with questions about ShopAnywhere, like our products, orders, shipping, payments and returns. Is there anything I can help you with today?\""
         }
       },
-      "id": "16303059-6b16-4a02-8a72-c256677d71ba",
+      "id": "5fdddca2-8bb9-45c3-add8-12adc9689091",
       "name": "FAQ Assistant (AI Agent)",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
       "position": [
-        1060,
-        0
+        1488,
+        256
       ]
     },
     {
       "parameters": {
         "model": {
           "__rl": true,
+          "value": "gpt-4o-mini",
           "mode": "list",
-          "value": "gpt-5-mini",
-          "cachedResultName": "gpt-5-mini"
+          "cachedResultName": "gpt-4o-mini"
         },
-        "options": {
-          "reasoningEffort": "low"
-        }
+        "options": {}
       },
-      "id": "42a091ad-dd60-4fd6-af3c-530705f3af57",
+      "id": "adb21e5d-16b4-41f6-a425-760d929430b5",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
       "position": [
-        940,
-        220
-      ]
+        1360,
+        480
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "EjhbqBc8AGZiTM0m",
+          "name": "OpenAI account"
+        }
+      }
     },
     {
-      "parameters": {
-        "contextWindowLength": 5
-      },
-      "id": "5401e41d-c3a1-4a8d-9672-59c36f18a02f",
+      "parameters": {},
+      "id": "174c0c8c-271e-42f8-850e-779ea94cb338",
       "name": "Simple Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        1100,
-        220
+        1520,
+        480
       ]
     },
     {
@@ -178,33 +170,38 @@
         "mode": "retrieve-as-tool",
         "toolName": "faq_documents",
         "toolDescription": "Searches the uploaded company FAQ PDF. Use it for every question.",
-        "memoryKey": "shopanywhere_faq",
-        "topK": 4
+        "memoryKey": "shopanywhere_faq"
       },
-      "id": "fde996fe-3b4a-434e-86b4-654fac73b177",
+      "id": "cbd6f07b-f0f6-433f-ac5f-1f3d4a0d576d",
       "name": "Simple Vector Store (FAQ tool)",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
       "typeVersion": 1.1,
       "position": [
-        1260,
-        220
+        1680,
+        480
       ]
     },
     {
       "parameters": {
-        "model": "text-embedding-3-small",
         "options": {}
       },
-      "id": "12bfcd5a-7eee-400e-ae65-980bb8913c9c",
+      "id": "097f0d36-d958-4533-80b5-9076d8bef00e",
       "name": "Embeddings OpenAI (search)",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        1260,
-        420
-      ]
+        1680,
+        688
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "EjhbqBc8AGZiTM0m",
+          "name": "OpenAI account"
+        }
+      }
     }
   ],
+  "pinData": {},
   "connections": {
     "Upload FAQ PDF": {
       "main": [
@@ -306,13 +303,16 @@
       ]
     }
   },
-  "pinData": {},
   "active": false,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
-  "tags": [],
+  "versionId": "9234c255-6544-46f0-a1bd-a33feee979e8",
   "meta": {
-    "templateCredsSetupCompleted": false
-  }
+    "instanceId": "04160cb5bf7b948f977d9a2c71db7da75d47e0e7a91c4a6027854359f66beb4d"
+  },
+  "nodeGroups": [],
+  "id": "CVcZ97KH0pYyk1xY",
+  "tags": []
 }

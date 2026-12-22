@@ -214,7 +214,11 @@ Model names change often. If a model from these tables isn't in the dropdown, pi
 ### AI Agent
 - Receives the question, uses the search tool, and writes the answer.
 - It has slots underneath to connect a **Chat Model**, **Memory** and **Tools**.
-- **System Message:** the rules for the agent. Our rules tell it to always search the FAQ first, and to say "Sorry, that isn't covered in the FAQ" if it can't find the answer.
+- **System Message:** the rules for the agent. Our rules tell it to:
+  - act like a friendly ShopAnywhere customer support staff member
+  - always search the FAQ first, and answer only from the FAQ
+  - say sorry and point to the support team if the FAQ doesn't have the answer
+  - politely refuse questions that aren't about ShopAnywhere
 
 ### Chat Model (OpenAI, Gemini or Groq)
 - Connects the agent to the LLM, which reads the chunks and writes the answer.
@@ -251,7 +255,8 @@ Model names change often. If a model from these tables isn't in the dropdown, pi
 | Do you accept Cash on Delivery? | Yes, up to Rs. 10,000 |
 | Can I change my address after ordering? | Only before the order is shipped |
 | What are your support hours? | Mon–Sat, 9 AM–9 PM IST |
-| Do you sell cars? | Politely says it isn't in the FAQ |
+| Do you sell cars? | Says it couldn't find that in the FAQ and points to the support team |
+| What is the capital of France? | Politely says it can only help with ShopAnywhere questions |
 
 5. Open the agent's execution log. You can see the search and the chunks it found. This is RAG in action.
 
