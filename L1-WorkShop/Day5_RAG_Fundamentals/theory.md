@@ -12,7 +12,7 @@ An AI agent is made of three parts:
 
 | Part | What it is | Example |
 |---|---|---|
-| **LLM** | The AI model that reads and writes text | Google Gemini |
+| **LLM** | The AI model that reads and writes text | OpenAI GPT, Google Gemini |
 | **Tools** | Actions the agent can take | Search the web, read a sheet, send an email |
 | **System Prompt** | The rules you give the agent | "You are a polite support assistant. Only answer about ShopAnywhere." |
 
@@ -61,7 +61,7 @@ Customer: "How many days do I have to return shoes?"
 
 An **embedding** is a list of numbers that represents the **meaning** of a piece of text. This list of numbers is also called a **vector**.
 
-- An **embedding model** turns text into these numbers. Today you will use Google Gemini's embedding model.
+- An **embedding model** turns text into these numbers. Today you will use an embedding model from OpenAI or Google Gemini (see section 8).
 - Texts with a **similar meaning** get **similar numbers**, even if they use different words.
 
 | Sentence | Meaning |
@@ -145,7 +145,67 @@ In today's workflow, Part 1 is on the **left** and Part 2 is on the **right**.
 
 ---
 
-## 8. n8n nodes you'll use
+## 8. Choosing your AI models
+
+You need **two kinds of models**:
+
+- A **chat model** reads the question and writes the answer.
+- An **embedding model** turns text into vectors for searching.
+
+You can use **OpenAI**, **Google Gemini** or **Groq**. The workflow file uses OpenAI. If you use another provider, swap the nodes as shown in section 10.
+
+### Option A: OpenAI (used in the workflow file)
+
+| | Recommended | Cheaper option |
+|---|---|---|
+| **Chat model** | `gpt-5-mini` | `gpt-5-nano` |
+| **Embedding model** | `text-embedding-3-small` | – (this is already the cheapest) |
+
+- **API key:** platform.openai.com. OpenAI is paid, so you need credit on your account.
+- `text-embedding-3-small` makes vectors with **1,536** numbers.
+
+### Option B: Google Gemini
+
+| | Recommended | Cheaper option |
+|---|---|---|
+| **Chat model** | `gemini-3.6-flash` | `gemini-3.5-flash-lite` |
+| **Embedding model** | `gemini-embedding-001` | – |
+
+- **API key:** aistudio.google.com. Gemini has a free tier with usage limits, which is usually enough for this workshop.
+- `gemini-embedding-001` makes vectors with **3,072** numbers.
+- New accounts may not be able to use older models like `gemini-2.5-flash`. If you get a "model not found" or access error, choose a newer **Flash** or **Flash-Lite** model from the dropdown.
+
+### Option C: Groq (chat model only)
+
+Groq is very fast, but it **does not have embedding models**. So you use Groq for the chat model, and OpenAI or Gemini for the embedding model.
+
+| | Recommended | Other option |
+|---|---|---|
+| **Chat model** | `openai/gpt-oss-20b` (low cost) | `qwen/qwen3.8-27b` (Qwen) |
+| **Embedding model** | Use `text-embedding-3-small` (OpenAI) or `gemini-embedding-001` (Gemini) | – |
+
+- **API key:** console.groq.com.
+- Groq's Qwen model is a **preview** model. Preview models can change or be removed at short notice, and this one costs more than `openai/gpt-oss-20b`. If it isn't in the list, use `openai/gpt-oss-20b` or `openai/gpt-oss-120b`.
+
+### If a model isn't available
+
+Model names change often. If a model from these tables isn't in the dropdown, pick the closest one:
+
+- **OpenAI:** a newer "mini" or "nano" model
+- **Gemini:** a newer "Flash" or "Flash-Lite" model
+- **Groq:** a model from the Production list on console.groq.com
+
+"Mini", "nano" and "Lite" models cost less and are good enough for FAQ answers.
+
+> **Two rules for embeddings:**
+> 1. Use the **same embedding model** to store the PDF and to search it.
+> 2. If you change the embedding model, **upload the PDF again**. Old vectors don't work with a new model.
+>
+> You can mix providers for the **chat model** and the **embedding model**. For example, a Groq chat model with OpenAI embeddings works fine.
+
+---
+
+## 9. n8n nodes you'll use
 
 ### Chat Trigger
 - Starts the workflow when someone sends a message in the n8n chat.
@@ -156,28 +216,33 @@ In today's workflow, Part 1 is on the **left** and Part 2 is on the **right**.
 - It has slots underneath to connect a **Chat Model**, **Memory** and **Tools**.
 - **System Message:** the rules for the agent. Our rules tell it to always search the FAQ first, and to say "Sorry, that isn't covered in the FAQ" if it can't find the answer.
 
-### Google Gemini Chat Model
-- Connects the agent to the Gemini LLM, which reads the chunks and writes the answer.
-- **Credential:** a Gemini API key from Google AI Studio (aistudio.google.com).
-- **Model:** choose the latest **Flash** model. It is fast and low-cost.
-- **Temperature:** set to **0.2** for clear, factual answers. A higher number makes answers more creative, which we don't want for support.
+### Chat Model (OpenAI, Gemini or Groq)
+- Connects the agent to the LLM, which reads the chunks and writes the answer.
+- **Node name in n8n:** OpenAI Chat Model, Google Gemini Chat Model or Groq Chat Model.
+- **Credential:** an API key from your provider (see section 8).
+- **Model:** see the tables in section 8.
+- **Temperature:** if your model has this setting, set it to **0.2** for clear, factual answers. A higher number makes answers more creative, which we don't want for support. Some models, like `gpt-5-mini`, don't have this setting. Use **Reasoning Effort: Low** instead.
 
 ### Recursive Character Text Splitter
 - Cuts the document text into chunks.
 - **Settings:** Chunk Size = **800**, Chunk Overlap = **100**.
 - It tries to cut at natural places first (paragraphs, then lines, then sentences), so chunks stay easy to read.
 
-### Embeddings Google Gemini
+### Embeddings (OpenAI or Gemini)
 - Turns text into vectors.
+- **Node name in n8n:** Embeddings OpenAI or Embeddings Google Gemini. (Groq has no embeddings node.)
 - It is used **twice**: once to embed the chunks, and once to embed the question. Both must use the **same model**.
-- **Credential:** the same Gemini API key.
+- **Credential:** your OpenAI or Gemini API key.
 
 ---
 
-## 9. Hands-on project: Chat with a PDF
+## 10. Hands-on project: Chat with a PDF
 
 1. In n8n, go to **Workflows → Import from file** and choose `day1_chat_with_pdf.json`.
-2. Create a **Google Gemini (PaLM) API** credential with your API key. Select it in all three Gemini nodes (the chat model and the two embeddings nodes).
+2. Add your API key:
+   - **Using OpenAI:** create an **OpenAI** credential. Select it in all three OpenAI nodes: OpenAI Chat Model, Embeddings OpenAI (store) and Embeddings OpenAI (search).
+   - **Using Gemini:** delete the three OpenAI nodes. Add a **Google Gemini Chat Model** node and connect it to the agent's Chat Model slot. Add two **Embeddings Google Gemini** nodes, one connected to each Simple Vector Store's Embedding slot. Create a **Google Gemini (PaLM) API** credential and select it in all three new nodes.
+   - **Using Groq:** delete only the OpenAI Chat Model node. Add a **Groq Chat Model** node, connect it to the agent's Chat Model slot and select your **Groq** credential. Keep the two embeddings nodes (OpenAI or Gemini).
 3. Click **Execute workflow**. Open the **Upload FAQ PDF** form and upload `shopanywhere_faq.pdf` from the `sample_docs` folder.
 4. Click **Open chat** and ask these questions:
 

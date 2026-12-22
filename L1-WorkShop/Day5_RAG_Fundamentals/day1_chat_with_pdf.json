@@ -1,9 +1,9 @@
 {
-  "name": "Day 1 - Chat with a PDF (ShopAnywhere FAQ)",
+  "name": "Day 1 - Chat with a PDF (ShopAnywhere FAQ) - OpenAI",
   "nodes": [
     {
       "parameters": {
-        "content": "## Day 1 - Chat with a PDF\n**Part 1 (left): Prepare the documents.** Click **Execute workflow**, open the form and upload `shopanywhere_faq.pdf`. The PDF is loaded, split into chunks, embedded with Gemini and stored in the Simple Vector Store.\n\n**Part 2 (right): Answer questions.** Click **Open chat** and ask questions. The AI Agent searches the same store (memory key `shopanywhere_faq`) and answers from the PDF.\n\n**Note:** the Simple Vector Store is cleared when n8n restarts. Upload the PDF again if that happens.",
+        "content": "## Day 1 - Chat with a PDF\n**Part 1 (left): Prepare the documents.** Click **Execute workflow**, open the form and upload `shopanywhere_faq.pdf`. The PDF is loaded, split into chunks, embedded with OpenAI and stored in the Simple Vector Store.\n\n**Part 2 (right): Answer questions.** Click **Open chat** and ask questions. The AI Agent searches the same store (memory key `shopanywhere_faq`) and answers from the PDF.\n\n**Note:** the Simple Vector Store is cleared when n8n restarts. Upload the PDF again if that happens.",
         "height": 380,
         "width": 380,
         "color": 5
@@ -99,12 +99,13 @@
     },
     {
       "parameters": {
-        "modelName": "models/gemini-embedding-001"
+        "model": "text-embedding-3-small",
+        "options": {}
       },
       "id": "f80b10cc-b32e-464e-8f89-6b2413496d7c",
-      "name": "Embeddings Google Gemini (store)",
-      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
-      "typeVersion": 1,
+      "name": "Embeddings OpenAI (store)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
       "position": [
         200,
         220
@@ -140,15 +141,20 @@
     },
     {
       "parameters": {
-        "modelName": "models/gemini-2.5-flash",
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini",
+          "cachedResultName": "gpt-5-mini"
+        },
         "options": {
-          "temperature": 0.2
+          "reasoningEffort": "low"
         }
       },
       "id": "42a091ad-dd60-4fd6-af3c-530705f3af57",
-      "name": "Google Gemini Chat Model",
-      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
-      "typeVersion": 1,
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
       "position": [
         940,
         220
@@ -186,12 +192,13 @@
     },
     {
       "parameters": {
-        "modelName": "models/gemini-embedding-001"
+        "model": "text-embedding-3-small",
+        "options": {}
       },
       "id": "12bfcd5a-7eee-400e-ae65-980bb8913c9c",
-      "name": "Embeddings Google Gemini (search)",
-      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
-      "typeVersion": 1,
+      "name": "Embeddings OpenAI (search)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
       "position": [
         1260,
         420
@@ -232,7 +239,7 @@
         ]
       ]
     },
-    "Embeddings Google Gemini (store)": {
+    "Embeddings OpenAI (store)": {
       "ai_embedding": [
         [
           {
@@ -254,7 +261,7 @@
         ]
       ]
     },
-    "Google Gemini Chat Model": {
+    "OpenAI Chat Model": {
       "ai_languageModel": [
         [
           {
@@ -287,7 +294,7 @@
         ]
       ]
     },
-    "Embeddings Google Gemini (search)": {
+    "Embeddings OpenAI (search)": {
       "ai_embedding": [
         [
           {
