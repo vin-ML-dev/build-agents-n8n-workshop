@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Day 1 - Chat with a PDF\n**Part 1 (top): Prepare the documents.** Click **Execute workflow**, open the form and upload `shopanywhere_faq.pdf`. The PDF is loaded, split into chunks, embedded with Gemini and stored in the Simple Vector Store.\n\n**Part 2 (bottom): Answer questions.** Click **Open chat** and ask questions. The AI Agent searches the same store (memory key `shopanywhere_faq`) and answers from the PDF.\n\n**Note:** the Simple Vector Store is cleared when n8n restarts. Upload the PDF again if that happens.",
+        "content": "## Day 1 - Chat with a PDF\n**Part 1 (left): Prepare the documents.** Click **Execute workflow**, open the form and upload `shopanywhere_faq.pdf`. The PDF is loaded, split into chunks, embedded with Gemini and stored in the Simple Vector Store.\n\n**Part 2 (right): Answer questions.** Click **Open chat** and ask questions. The AI Agent searches the same store (memory key `shopanywhere_faq`) and answers from the PDF.\n\n**Note:** the Simple Vector Store is cleared when n8n restarts. Upload the PDF again if that happens.",
         "height": 380,
         "width": 380,
         "color": 5
@@ -119,8 +119,8 @@
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.1,
       "position": [
-        0,
-        700
+        800,
+        0
       ]
     },
     {
@@ -134,8 +134,8 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
       "position": [
-        260,
-        700
+        1060,
+        0
       ]
     },
     {
@@ -150,8 +150,8 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1,
       "position": [
-        140,
-        920
+        940,
+        220
       ]
     },
     {
@@ -163,8 +163,8 @@
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        300,
-        920
+        1100,
+        220
       ]
     },
     {
@@ -180,8 +180,8 @@
       "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
       "typeVersion": 1.1,
       "position": [
-        460,
-        920
+        1260,
+        220
       ]
     },
     {
@@ -193,8 +193,8 @@
       "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
       "typeVersion": 1,
       "position": [
-        460,
-        1120
+        1260,
+        420
       ]
     }
   ],

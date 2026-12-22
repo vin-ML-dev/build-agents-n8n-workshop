@@ -141,7 +141,7 @@ PREPARE:   PDF → Load → Split → Embed → Store
 ANSWER:    Question → Embed → Search ─────┘ → best chunks → LLM → Answer
 ```
 
-In today's workflow, the **top half** is Part 1 and the **bottom half** is Part 2.
+In today's workflow, Part 1 is on the **left** and Part 2 is on the **right**.
 
 ---
 
