@@ -3,13 +3,13 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Day 2 - Ingestion workflow\n1. Replace `YOUR-CLUSTER-ID...` in the 3 HTTP nodes with your Qdrant Cloud URL.\n2. Create a **Header Auth** credential: name `api-key`, value = your Qdrant API key. Pick it in the HTTP nodes.\n3. In **Find files**, paste your Google Drive folder ID.\n4. Run. Run again any time a document changes: old chunks of that file are deleted first, so there are no duplicates.\n\nVector size 3072 = output size of `gemini-embedding-001`. If you change the embedding model, change the size.",
+        "content": "## Day 2 - Part 1 (left): Ingestion\n1. In the 3 HTTP nodes, replace `YOUR-CLUSTER-ID...` with your Qdrant Cloud URL.\n2. Create a **Header Auth** credential: name `api-key`, value = your Qdrant API key. Select it in the 3 HTTP nodes.\n3. In **Find files**, paste your Google Drive folder ID.\n4. Click **Execute workflow**. You can run it again any time a document changes: old chunks of each file are deleted first, so there are no duplicates.\n\n**Vector size 1536** = size of OpenAI `text-embedding-3-small`. Using Gemini `gemini-embedding-001`? Change it to **3072**.",
         "height": 420,
         "width": 420,
         "color": 5
       },
       "id": "63757b13-cf41-4d58-b003-3e87f67ff114",
-      "name": "Note 0",
+      "name": "Day 2 Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -36,7 +36,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"vectors\": { \"size\": 3072, \"distance\": \"Cosine\" }\n}",
+        "jsonBody": "{\n  \"vectors\": { \"size\": 1536, \"distance\": \"Cosine\" }\n}",
         "options": {}
       },
       "id": "49772aef-907c-4bba-bf1c-5907c48c51ab",
@@ -206,12 +206,13 @@
     },
     {
       "parameters": {
-        "modelName": "models/gemini-embedding-001"
+        "model": "text-embedding-3-small",
+        "options": {}
       },
       "id": "7f599130-b0c8-4c7b-a0b8-3d626ad6df16",
-      "name": "Embeddings Google Gemini",
-      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
-      "typeVersion": 1,
+      "name": "Embeddings OpenAI (store)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
       "position": [
         1280,
         220
@@ -219,18 +220,18 @@
     },
     {
       "parameters": {
-        "content": "## Test similarity search\nOpen the chat and type a question. You get back the top 4 chunks with their **similarity score** (closer to 1 = more similar) and source document. No LLM is used here: this is pure search.",
+        "content": "## Part 2 (right): Test similarity search\nClick **Open chat** and type a question. You get back the top 4 chunks, each with its **similarity score** (closer to 1 = more similar) and source document. No chat model is used here: this is only search.",
         "height": 200,
         "width": 420,
         "color": 6
       },
       "id": "d89f1a24-2e00-4e7f-956f-5e9a63f5694e",
-      "name": "Note 11",
+      "name": "Test Search Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -460,
-        560
+        1880,
+        -280
       ]
     },
     {
@@ -244,8 +245,8 @@
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.1,
       "position": [
-        0,
-        640
+        1900,
+        0
       ]
     },
     {
@@ -265,21 +266,22 @@
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.1,
       "position": [
-        240,
-        640
+        2140,
+        0
       ]
     },
     {
       "parameters": {
-        "modelName": "models/gemini-embedding-001"
+        "model": "text-embedding-3-small",
+        "options": {}
       },
       "id": "ca88999c-de74-4d38-a768-8bfc84ae6762",
-      "name": "Embeddings Google Gemini (search)",
-      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
-      "typeVersion": 1,
+      "name": "Embeddings OpenAI (search)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
       "position": [
-        240,
-        860
+        2140,
+        220
       ]
     },
     {
@@ -291,8 +293,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        480,
-        640
+        2380,
+        0
       ]
     }
   ],
@@ -385,7 +387,7 @@
         ]
       ]
     },
-    "Embeddings Google Gemini": {
+    "Embeddings OpenAI (store)": {
       "ai_embedding": [
         [
           {
@@ -407,7 +409,7 @@
         ]
       ]
     },
-    "Embeddings Google Gemini (search)": {
+    "Embeddings OpenAI (search)": {
       "ai_embedding": [
         [
           {
