@@ -4,7 +4,7 @@
 
 **Learning outcome:** Understand what a vector database is, and connect your AI agent to Pinecone.
 
-**Workflow file:** `day2_chat_with_pdf_pinecone.json`
+**Workflow files:** `day2_create_pinecone_index.json` (run once) and `day2_chat_with_pdf_pinecone.json`
 
 ---
 
@@ -43,9 +43,26 @@ The final project uses both: **Pinecone** for knowledge, and **PostgreSQL** for 
 
 **Pinecone** is a vector database that runs in the cloud. It has a free plan called **Starter**.
 
+### What is an index?
+
+In Pinecone, an **index** is the place where your vectors are saved. It's the main container you create in your Pinecone account, and everything you save goes inside an index.
+
+In our project, the index is called `shopanywhere-kb-legacy`. It holds all the chunks of the ShopAnywhere FAQ PDF.
+
+- The **insert** node saves chunks **into** `shopanywhere-kb-legacy`.
+- The **tool** node searches **in** `shopanywhere-kb-legacy`.
+
+Both nodes use the **same index**. That's how the chat part finds what the upload part saved.
+
+On the free Starter plan, you can have up to **5 indexes**. For example, you could keep `shopanywhere-kb-legacy` for this project and create another index for a different project.
+
+> **Know SQL?** In a SQL database, an "index" means something different: a helper that makes lookups faster. In Pinecone, an index is the **container of your data**, so it's closer to a **table** in SQL.
+
+### Pinecone words
+
 | Pinecone word | What it means | Like in SQL | In our project |
 |---|---|---|---|
-| **Index** | A named place that holds your vectors | A table | `shopanywhere-kb` |
+| **Index** | A named place that holds your vectors | A table | `shopanywhere-kb-legacy` |
 | **Record** | One saved item | A row | One chunk of the PDF |
 | **Vector** | The numbers that show the chunk's meaning | – | 1,536 numbers from OpenAI |
 | **Metadata** | Extra data saved with the record | Other columns | The chunk text and the file name (`source`) |
@@ -75,20 +92,29 @@ Groq has no embedding models. If you use Groq for chat, use OpenAI or Gemini for
 
 ---
 
-## 5. Setting up Pinecone (free Starter plan)
+## 5. Setting up your Pinecone account (free Starter plan)
 
 1. Go to **app.pinecone.io** and sign up. Google login works.
 2. Stay on the free **Starter** plan. You don't need to add a card.
 3. In the menu on the left, open **API Keys**. Create a key and copy it. Save it somewhere safe.
-4. Open **Indexes** and click **Create index**:
-   - **Name:** `shopanywhere-kb` (only lowercase letters, numbers and hyphens are allowed)
-   - **Type:** a normal **dense vector** index. Don't choose an option with a document schema or a built-in embedding model.
-   - **Dimension:** `1536` (or `3072` if you use Gemini)
-   - **Metric:** `cosine`
-   - **Cloud and region:** AWS `us-east-1` (the only option on the free plan)
-5. Click **Create**. Wait until the index shows as **Ready**.
+
+You will create the index in the hands-on project (section 10, Step 1).
 
 > ⚠️ **Keep your API key secret.** Don't share it in chats, screenshots or on GitHub.
+
+### Two types of Pinecone index
+
+Pinecone has two types of index. You need to know which one n8n can use:
+
+| | Vector index | Document index |
+|---|---|---|
+| **What you save** | Records: an ID, a vector and metadata | Documents with named fields that you set up in advance (a "document schema") |
+| **Who makes the vectors** | You, with your own embedding model | You, or Pinecone itself |
+| **Works with n8n's Pinecone node** | **Yes** | Not for saving data yet |
+
+Pinecone's docs call the vector index a "legacy" index. That only means it's the older design. It still works fully.
+
+Our workflow makes the vectors with OpenAI and sends them to Pinecone, so we need a **vector index**. The Pinecone website may create a document index, so we create the index **from n8n** instead.
 
 ---
 
@@ -99,7 +125,7 @@ The workflow is the same as Day 1. Only the vector store nodes are different:
 | | Day 1 | Day 2 |
 |---|---|---|
 | **Vector store** | Simple Vector Store (in n8n's memory) | Pinecone Vector Store (in the cloud) |
-| **What links the two parts** | Memory key `shopanywhere_faq` | Pinecone index `shopanywhere-kb` |
+| **What links the two parts** | Memory key `shopanywhere_faq` | Pinecone index `shopanywhere-kb-legacy` |
 | **Replacing an old upload** | Clear Store = On | Clear Namespace = On |
 | **After n8n restarts** | Data is lost, so you upload again | **Data is still there** |
 
@@ -108,7 +134,7 @@ As on Day 1, **Part 1 (left)** prepares the document and **Part 2 (right)** answ
 ```
 PART 1:  Upload form → Data Loader → Text Splitter → Embeddings → Pinecone (save)
                                                                        │
-                                                       same index: shopanywhere-kb
+                                                       same index: shopanywhere-kb-legacy
                                                                        │
 PART 2:  Chat → AI Agent → uses tool → Pinecone (search) ← Embeddings
                   │
@@ -213,7 +239,7 @@ These nodes are **new today**:
 ### Pinecone Vector Store (insert)
 - Saves the chunks and their vectors in Pinecone.
 - **Operation mode:** Insert Documents
-- **Pinecone Index:** `shopanywhere-kb`
+- **Pinecone Index:** `shopanywhere-kb-legacy`
 - **Clear Namespace:** On, so each upload replaces the old one
 - **Credential:** Pinecone API (your API key)
 
@@ -221,7 +247,7 @@ These nodes are **new today**:
 - Searches Pinecone. The agent uses it as a tool.
 - **Operation mode:** Retrieve Documents (As Tool for AI Agent)
 - **Name:** `faq_documents`, the same name the system message uses
-- **Pinecone Index:** `shopanywhere-kb`, the **same index** as the insert node
+- **Pinecone Index:** `shopanywhere-kb-legacy`, the **same index** as the insert node
 - **Limit:** 4
 - **Credential:** Pinecone API
 
@@ -229,14 +255,47 @@ These nodes are **new today**:
 
 ## 10. Hands-on project: Chat with a PDF in Pinecone
 
-1. Set up Pinecone and create the `shopanywhere-kb` index (section 5).
-2. In n8n, import `day2_chat_with_pdf_pinecone.json`.
-3. Create these credentials and select them in the matching nodes:
+You will use **two workflows, in this order**:
+
+| Step | Workflow | When to run it |
+|---|---|---|
+| **Step 1** | `day2_create_pinecone_index.json` | **Once**, to create the index |
+| **Step 2** | `day2_chat_with_pdf_pinecone.json` | To upload the PDF and chat |
+
+> The chat workflow can only use an index that **already exists**. If you skip Step 1, you get the error "Index not found".
+
+### Step 1: Create the index (run once)
+
+1. At app.pinecone.io, open **Indexes**. If there is already an index called `shopanywhere-kb-legacy`, **delete it**.
+2. In n8n, import `day2_create_pinecone_index.json`.
+3. Create a **Header Auth** credential:
+   - **Name:** `Api-Key`
+   - **Value:** your Pinecone API key
+4. Select this credential in the **Create Pinecone index** node.
+5. **Using Gemini?** In the node's body, change `"dimension": 1536` to `"dimension": 3072`.
+6. Click **Execute workflow**. A green result means the index was created.
+7. At app.pinecone.io, open **Indexes**. You should see `shopanywhere-kb-legacy`. Wait until it shows as **Ready**.
+
+The workflow creates the index with these settings:
+
+| Setting | Value |
+|---|---|
+| **Name** | `shopanywhere-kb-legacy` |
+| **Type** | Vector index |
+| **Dimension** | `1536` (OpenAI `text-embedding-3-small`) |
+| **Metric** | `cosine` |
+| **Cloud and region** | AWS `us-east-1` (the only option on the free plan) |
+
+You don't need this workflow again, unless you delete the index or change your embedding model.
+
+### Step 2: Upload the PDF and chat
+
+1. In n8n, import `day2_chat_with_pdf_pinecone.json`.
+2. Create these credentials and select them in the matching nodes:
    - **OpenAI:** OpenAI Chat Model, Embeddings OpenAI (store) and Embeddings OpenAI (search)
    - **Pinecone API** (your API key): both Pinecone Vector Store nodes
-4. Click **Execute workflow**. Open the **Upload FAQ PDF** form and upload `shopanywhere_faq.pdf` from the `sample_docs` folder.
-5. Open your index at **app.pinecone.io**. It should now have records. Click one and look at its text and metadata.
-6. Click **Open chat** and ask these questions:
+3. Click **Execute workflow**. Open the **Upload FAQ PDF** form and upload `shopanywhere_faq.pdf` from the `sample_docs` folder.
+4. Click **Open chat** and ask these questions:
 
 | Question | Expected answer |
 |---|---|
@@ -246,14 +305,37 @@ These nodes are **new today**:
 | Do you sell cars? | Says it couldn't find that in the FAQ and points to the support team |
 | What is the capital of France? | Politely says it can only help with ShopAnywhere questions |
 
-7. **Test that it's permanent:** restart n8n (or come back later) and ask a question again **without** uploading the PDF. It still works, because the data is saved in Pinecone.
+5. **Test that it's permanent:** restart n8n (or come back later) and ask a question again **without** uploading the PDF. It still works, because the data is saved in Pinecone.
+
+### Check your data
+
+**How many chunks were created?**
+- **In n8n:** open the upload's execution and click **Pinecone Vector Store (insert)**. The number of output items is the number of chunks saved, one item per chunk.
+- **In Pinecone:** open **Indexes → shopanywhere-kb-legacy**. The page shows the **record count**. Each record is one chunk. It can take a few seconds to update, so refresh if needed.
+
+Upload the same PDF again: the count should stay **the same**, because Clear Namespace replaces the old chunks.
+
+**What is saved in each chunk?** In Pinecone, open the index, go to the **Browser** tab and click a record. You'll see:
+
+| Field | What it is |
+|---|---|
+| `_id` | The record's unique ID |
+| `text` | **The chunk text** from the PDF. This is what the agent reads. |
+| `source` | The file name, for example `shopanywhere_faq.pdf` |
+| `loc.lines.from` / `loc.lines.to` | Which lines of the PDF the chunk came from |
+| `blobType`, `pdf.totalPages`, `pdf.info...` | Details about the PDF file, like its title and date. n8n adds these automatically. |
+
+**Where is the vector?** Each record also holds its vector (1,536 numbers), but the Browser view usually hides it because it's so long. To see vectors, open the upload's execution in n8n and click **Embeddings OpenAI (store)**: its output shows the numbers made for each chunk.
+
+**Which chunks did the agent find?** After a chat question, open the execution and click **Pinecone Vector Store (FAQ tool)**. It shows the 4 chunks that came back. This helps when an answer looks wrong.
 
 ### If something goes wrong
 
 | Problem | Fix |
 |---|---|
-| "Index shopanywhere-kb not found" | Check the index name in Pinecone. It must be exactly `shopanywhere-kb`. |
-| An error about the vector **dimension** | The index dimension doesn't match your embedding model. Create a new index with the right dimension (1536 for OpenAI, 3072 for Gemini). |
-| An error about a **document schema** | The index was created with the wrong type. Delete it and create a normal dense vector index. |
-| 401 or "unauthorized" error | Check your API key in the Pinecone API credential. |
+| "Index shopanywhere-kb-legacy not found" | Run Step 1 first. If you did, check the index name in Pinecone: it must be exactly `shopanywhere-kb-legacy`. |
+| An error about the vector **dimension** | The index dimension doesn't match your embedding model. Delete the index and create it again with the right dimension (1536 for OpenAI, 3072 for Gemini). |
+| "Inserting into a Pinecone index with a document schema is not supported yet" | The index was created on the Pinecone website. Delete it there, then create it with `day2_create_pinecone_index.json` (Step 1). |
+| 401 or "unauthorized" error | Check your API key in the Pinecone API credential. In Step 1, the Header Auth name must be exactly `Api-Key`. |
+| Step 1 shows "already exists" (409) | The index is already there. Skip Step 1, or delete the index first if you want to create it again. |
 | The agent always says it couldn't find the answer | Make sure both Pinecone nodes use the **same index**, and that the PDF was uploaded. |

@@ -1,0 +1,84 @@
+{
+  "name": "Day 2 - Create legacy Pinecone index (run once)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "6e8aa64c-319d-4790-976a-7c13a6b171ec",
+      "name": "Run once",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        896,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.pinecone.io/indexes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Pinecone-Api-Version",
+              "value": "2026-04"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"name\": \"shopanywhere-kb-legacy\",\n  \"vector_type\": \"dense\",\n  \"dimension\": 1536,\n  \"metric\": \"cosine\",\n  \"spec\": {\n    \"serverless\": {\n      \"cloud\": \"aws\",\n      \"region\": \"us-east-1\"\n    }\n  }\n}",
+        "options": {}
+      },
+      "id": "d4075762-2e82-4030-9371-5c2eb3eb4b01",
+      "name": "Create Pinecone index",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1136,
+        688
+      ],
+      "notesInFlow": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "x2luurhEEpbqNamd",
+          "name": "Header Auth account"
+        }
+      },
+      "notes": "Run once to create shopanywhere-kb-legacy. Wait for Ready in Pinecone before inserting documents. If this name already exists, verify it is a legacy vector index and reuse it, or choose another unused name. Keep API version 2026-04 and do not add a document schema."
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Run once": {
+      "main": [
+        [
+          {
+            "node": "Create Pinecone index",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6535ff82-0dbe-4deb-a245-54e81ca02f52",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "04160cb5bf7b948f977d9a2c71db7da75d47e0e7a91c4a6027854359f66beb4d"
+  },
+  "nodeGroups": [],
+  "id": "E1x8Z67315GIxri2",
+  "tags": []
+}
