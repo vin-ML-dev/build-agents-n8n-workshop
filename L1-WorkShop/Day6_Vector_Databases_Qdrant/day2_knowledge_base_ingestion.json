@@ -1,0 +1,442 @@
+{
+  "name": "Day 2 - ShopAnywhere Knowledge Base (Qdrant ingestion)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Day 2 - Ingestion workflow\n1. Replace `YOUR-CLUSTER-ID...` in the 3 HTTP nodes with your Qdrant Cloud URL.\n2. Create a **Header Auth** credential: name `api-key`, value = your Qdrant API key. Pick it in the HTTP nodes.\n3. In **Find files**, paste your Google Drive folder ID.\n4. Run. Run again any time a document changes: old chunks of that file are deleted first, so there are no duplicates.\n\nVector size 3072 = output size of `gemini-embedding-001`. If you change the embedding model, change the size.",
+        "height": 420,
+        "width": 420,
+        "color": 5
+      },
+      "id": "63757b13-cf41-4d58-b003-3e87f67ff114",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -320
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d255d941-91b0-4905-88eb-b2a019b318d2",
+      "name": "Run ingestion",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "https://YOUR-CLUSTER-ID.REGION.cloud.qdrant.io:6333/collections/shopanywhere_kb",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"vectors\": { \"size\": 3072, \"distance\": \"Cosine\" }\n}",
+        "options": {}
+      },
+      "id": "49772aef-907c-4bba-bf1c-5907c48c51ab",
+      "name": "Create collection (if missing)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "https://YOUR-CLUSTER-ID.REGION.cloud.qdrant.io:6333/collections/shopanywhere_kb/index?wait=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"field_name\": \"metadata.file_id\",\n  \"field_schema\": \"keyword\"\n}",
+        "options": {}
+      },
+      "id": "413612e2-4a47-4b74-856a-3aa62a2fcdf1",
+      "name": "Index metadata.file_id",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "PASTE_YOUR_FOLDER_ID",
+            "mode": "id"
+          },
+          "whatToSearch": "files"
+        },
+        "options": {}
+      },
+      "id": "dc74b8bb-3099-4069-844a-55db732c33e5",
+      "name": "Find files in ShopAnywhere folder",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        660,
+        0
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-CLUSTER-ID.REGION.cloud.qdrant.io:6333/collections/shopanywhere_kb/points/delete?wait=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filter\": { \"must\": [ { \"key\": \"metadata.file_id\", \"match\": { \"value\": \"{{ $json.id }}\" } } ] }\n}",
+        "options": {}
+      },
+      "id": "7f83d069-4c6d-4b94-b6e2-adc3946c1b81",
+      "name": "Delete old chunks of this file",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Find files in ShopAnywhere folder').item.json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "2b5039ac-679b-445d-8d77-0e99823805bc",
+      "name": "Download file",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "shopanywhere_kb",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "08ec4337-1e9d-4c10-a87a-e82f418d6e3b",
+      "name": "Qdrant Vector Store (insert)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.1,
+      "position": [
+        1340,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "binaryMode": "allInputData",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "={{ $('Find files in ShopAnywhere folder').item.json.name }}"
+              },
+              {
+                "name": "file_id",
+                "value": "={{ $('Find files in ShopAnywhere folder').item.json.id }}"
+              },
+              {
+                "name": "category",
+                "value": "={{ $('Find files in ShopAnywhere folder').item.json.name.toLowerCase().includes('return') ? 'returns_refunds' : $('Find files in ShopAnywhere folder').item.json.name.toLowerCase().includes('shipping') ? 'shipping' : 'general_faq' }}"
+              },
+              {
+                "name": "updated_at",
+                "value": "={{ $now.toISO() }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "3e92fd9f-d056-4022-93a5-b3b19a6220e6",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1,
+      "position": [
+        1460,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "options": {}
+      },
+      "id": "4316b855-1382-49f1-bfe2-4dd725af3aec",
+      "name": "Recursive Character Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "id": "7f599130-b0c8-4c7b-a0b8-3d626ad6df16",
+      "name": "Embeddings Google Gemini",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Test similarity search\nOpen the chat and type a question. You get back the top 4 chunks with their **similarity score** (closer to 1 = more similar) and source document. No LLM is used here: this is pure search.",
+        "height": 200,
+        "width": 420,
+        "color": 6
+      },
+      "id": "d89f1a24-2e00-4e7f-956f-5e9a63f5694e",
+      "name": "Note 11",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "cfab8b0b-74f7-487e-ae78-302208920fb3",
+      "name": "Test search (chat)",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "shopanywhere_kb",
+          "mode": "id"
+        },
+        "prompt": "={{ $json.chatInput }}",
+        "topK": 4,
+        "options": {}
+      },
+      "id": "9ee1b401-c5f9-4df8-b2d9-b99d15ab8fb6",
+      "name": "Qdrant Vector Store (search)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "id": "ca88999c-de74-4d38-a768-8bfc84ae6762",
+      "name": "Embeddings Google Gemini (search)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        240,
+        860
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const lines = $input.all().map((item, i) => {\n  const d = item.json.document || {};\n  const score = Number(item.json.score ?? 0).toFixed(3);\n  const src = d.metadata?.source ?? 'unknown';\n  return `#${i + 1}  score ${score}  (${src})\\n${(d.pageContent || '').slice(0, 300)}`;\n});\nreturn [{ json: { output: lines.join('\\n\\n') || 'No results' } }];"
+      },
+      "id": "23d37c3f-4e0b-4094-b488-41bacb036e38",
+      "name": "Show results with scores",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        640
+      ]
+    }
+  ],
+  "connections": {
+    "Run ingestion": {
+      "main": [
+        [
+          {
+            "node": "Create collection (if missing)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create collection (if missing)": {
+      "main": [
+        [
+          {
+            "node": "Index metadata.file_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Index metadata.file_id": {
+      "main": [
+        [
+          {
+            "node": "Find files in ShopAnywhere folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find files in ShopAnywhere folder": {
+      "main": [
+        [
+          {
+            "node": "Delete old chunks of this file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete old chunks of this file": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Qdrant Vector Store (insert)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Qdrant Vector Store (insert)",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store (insert)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test search (chat)": {
+      "main": [
+        [
+          {
+            "node": "Qdrant Vector Store (search)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini (search)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store (search)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qdrant Vector Store (search)": {
+      "main": [
+        [
+          {
+            "node": "Show results with scores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
