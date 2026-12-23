@@ -1,6 +1,6 @@
-# Day 2 – Vector Databases with Qdrant
+# Day 2 – Vector Databases with Pinecone
 
-**Hands-on project:** ShopAnywhere Knowledge Base. Load the company's FAQ and policies into Qdrant with an automatic ingestion workflow.
+**Hands-on project:** ShopAnywhere Knowledge Base. Load the company's FAQ and policies into Pinecone with an automatic ingestion workflow.
 
 **Learning outcome:** Build a permanent, searchable knowledge base that your AI agent can use.
 
@@ -12,7 +12,7 @@ On Day 1, the Simple Vector Store lost everything when n8n restarted. A **vector
 
 ### How is it different from SQL or Google Sheets?
 
-| | Google Sheets | SQL database (PostgreSQL) | Vector database (Qdrant) |
+| | Google Sheets | SQL database (PostgreSQL) | Vector database (Pinecone) |
 |---|---|---|---|
 | **Stores** | Rows and columns | Tables of rows | Vectors, plus the text and labels saved with them |
 | **Example search** | "Show row 42" | "Orders where status = Shipped" | "Find the 4 chunks most similar in meaning to this question" |
@@ -23,43 +23,43 @@ On Day 1, the Simple Vector Store lost everything when n8n restarted. A **vector
 - Searching by **exact values**? Use SQL.
 - Searching by **meaning**? Use a vector database.
 
-The final project uses both: **Qdrant** for knowledge, and **PostgreSQL** for memory and tickets.
+The final project uses both: **Pinecone** for knowledge, and **PostgreSQL** for memory and tickets.
 
 ---
 
-## 2. Qdrant basics: collections, points, vectors and payload
+## 2. Pinecone basics: index, records, vectors and metadata
 
-**Qdrant** (say "quadrant") is a vector database. It has a free cloud plan.
+**Pinecone** is a vector database that runs in the cloud. It has a free plan called **Starter**.
 
-| Qdrant word | What it means | Like in SQL | In our project |
+| Pinecone word | What it means | Like in SQL | In our project |
 |---|---|---|---|
-| **Collection** | A named place that holds one kind of data | A table | `shopanywhere_kb` |
-| **Point** | One saved item | A row | One chunk of a document |
+| **Index** | A named place that holds your vectors | A table | `shopanywhere-kb` |
+| **Record** | One saved item | A row | One chunk of a document |
 | **Vector** | The numbers that show the chunk's meaning | – | 1,536 numbers from OpenAI |
-| **Payload** | Extra data saved with the point | Other columns | The chunk text and its metadata |
+| **Metadata** | Extra data saved with the record | Other columns | The chunk text, plus labels like `source` and `file_id` |
 
-Every collection has two settings that you choose once, when you create it:
+Every index has two settings that you choose once, when you create it:
 
-- **Vector size:** how many numbers each vector has. It **must match** your embedding model.
-- **Distance:** how Qdrant measures similarity. We use **Cosine**, the usual choice for text.
+- **Dimension:** how many numbers each vector has. It **must match** your embedding model.
+- **Metric:** how Pinecone measures similarity. We use **cosine**, the usual choice for text.
 
-This is what one point looks like in Qdrant:
+This is what one record looks like in Pinecone:
 
 ```json
 {
   "id": "a1b2-...",
-  "vector": [0.012, -0.044, ... 1536 numbers],
-  "payload": {
-    "content": "Most items can be returned within 30 days of delivery...",
-    "metadata": {
-      "source": "return_policy.pdf",
-      "file_id": "1AbC...",
-      "category": "returns_refunds",
-      "updated_at": "2026-12-19T10:00:00+05:30"
-    }
+  "values": [0.012, -0.044, ... 1536 numbers],
+  "metadata": {
+    "text": "Most items can be returned within 30 days of delivery...",
+    "source": "return_policy.pdf",
+    "file_id": "1AbC...",
+    "category": "returns_refunds",
+    "updated_at": "2026-12-19T10:00:00+05:30"
   }
 }
 ```
+
+The chunk's text is saved in the metadata, in a field called `text`.
 
 ---
 
@@ -67,7 +67,7 @@ This is what one point looks like in Qdrant:
 
 Today you only need an **embedding model**. There is no chat model yet.
 
-| Provider | Embedding model | Vector size |
+| Provider | Embedding model | Dimension |
 |---|---|---|
 | **OpenAI** (used in the workflow file) | `text-embedding-3-small` | **1536** |
 | **Google Gemini** | `gemini-embedding-001` | **3072** |
@@ -75,64 +75,55 @@ Today you only need an **embedding model**. There is no chat model yet.
 Groq has no embedding models. If you use Groq for chat later, use OpenAI or Gemini here.
 
 > **Important rules:**
-> 1. The collection's **vector size must match** your embedding model.
+> 1. The index's **dimension must match** your embedding model.
 > 2. Use the **same embedding model** for saving and for searching, today and on every later day.
-> 3. If you change the embedding model, **delete the collection** and run the ingestion again.
+> 3. If you change the embedding model, **delete the index** and run the ingestion again.
 
 ---
 
-## 4. Setting up Qdrant Cloud (free plan)
+## 4. Setting up Pinecone (free Starter plan)
 
-1. Go to **cloud.qdrant.io** and sign up.
-2. Click **Create cluster** and choose the **Free** plan and a region close to you.
-3. When it's ready, copy the **Cluster URL**. It looks like `https://xxxx.region.cloud.qdrant.io:6333`.
-4. Create an **API key** for the cluster and copy it. You can only see it once, so save it somewhere safe.
-5. Open the cluster's **Dashboard**. Later, you will see your collection and points here.
+1. Go to **app.pinecone.io** and sign up. Google login works.
+2. Stay on the free **Starter** plan. You don't need to add a card.
+3. In the menu on the left, open **API Keys**. Create a key and copy it. Save it somewhere safe.
+
+That's all. **You don't need to create the index yourself.** The workflow creates it for you the first time it runs.
 
 > ⚠️ **Keep your API key secret.** Don't share it in chats, screenshots or on GitHub.
 
-> **Tip:** Free clusters can pause when they aren't used for a while. If n8n can't connect, open the Qdrant website and resume the cluster.
+**Starter plan limits:** up to 5 indexes and 2 GB of storage, in one region (AWS `us-east-1`). That is much more than you need for this workshop.
 
 ---
 
-## 5. Qdrant nodes in n8n
+## 5. Pinecone in n8n
 
-There are **two different Qdrant nodes**. Don't mix them up:
+n8n has a built-in **Pinecone Vector Store** node. It does the RAG work: **saving** documents and **searching** them.
 
-| Node | Where it comes from | What it's for |
-|---|---|---|
-| **Qdrant Vector Store** | Built into n8n | RAG work: saving documents and searching them |
-| **Qdrant** (by Qdrant) | Installed separately | Managing the database: creating collections, deleting points, counting points and more |
+For three other jobs, the workflow uses **HTTP Request** nodes. These send requests straight to Pinecone:
 
-### Installing the Qdrant node (optional)
-
-- **n8n Cloud:** click **+** to open the nodes panel, search for **Qdrant**, choose the one made by Qdrant and click **Install**. Your n8n admin may need to allow it.
-- **Self-hosted n8n:** go to **Settings → Community nodes → Install** and enter `@qdrant/n8n-nodes-qdrant`.
-
-### Why the workflow uses HTTP Request nodes
-
-The workflow does three management steps with **HTTP Request** nodes instead. That way it works even if the Qdrant node isn't installed. These nodes do exactly the same job. If you install the Qdrant node, you can swap them:
-
-| HTTP node in the workflow | Same step in the Qdrant node |
+| HTTP node | What it does |
 |---|---|
-| Create collection (if missing) | Collection → Create |
-| Index metadata.file_id | Payload index → Create |
-| Delete old chunks of this file | Point → Delete (with a filter) |
+| **Create index (if missing)** | Creates the `shopanywhere-kb` index. If it already exists, the workflow just continues. |
+| **Get index host** | Gets your index's own web address (its **host**). Every index has one. |
+| **Delete old chunks of this file** | Deletes the old chunks of a file before saving the new ones. |
+
+All three use your Pinecone API key, saved in a **Header Auth** credential.
 
 ---
 
-## 6. The ingestion workflow: Google Drive → Split → Embed → Qdrant
+## 6. The ingestion workflow: Google Drive → Split → Embed → Pinecone
 
 **Ingestion** means putting documents into the knowledge base. It is Part 1 of RAG from Day 1, but now it is automatic and permanent.
 
 ```
 Run ingestion
-  → Create collection (if missing)
-  → Index metadata.file_id
+  → Create index (if missing)
+  → Wait for index                      (a new index needs a few seconds to get ready)
+  → Get index host
   → Find files in ShopAnywhere folder   (Google Drive: one item per file)
-  → Delete old chunks of this file      (Qdrant: remove the old version)
+  → Delete old chunks of this file      (Pinecone: remove the old version)
   → Download file                       (Google Drive: get the PDF)
-  → Qdrant Vector Store (insert)
+  → Pinecone Vector Store (insert)
         ├─ Embeddings OpenAI
         └─ Default Data Loader (adds metadata) ◄─ Recursive Character Text Splitter
 ```
@@ -160,9 +151,9 @@ You add metadata in **Default Data Loader → Options → Metadata**.
 
 ## 8. Similarity search: top results and scores
 
-When you search, Qdrant compares the question's vector with the saved vectors. It returns the **top K** closest points, each with a **similarity score**.
+When you search, Pinecone compares the question's vector with the saved vectors. It returns the **top K** closest records, each with a **similarity score**.
 
-- The score is usually between **0 and 1**. **Closer to 1 means more similar.**
+- With cosine, a **higher score means more similar**. For text, scores are usually between 0 and 1.
 - Compare scores with each other. A relevant chunk scores clearly higher than unrelated ones. There is no single "good" number.
 - **Top K** (called **Limit** in n8n) is how many results come back. Too few can miss information. Too many add unrelated text and cost more. Start with **4**.
 
@@ -176,17 +167,15 @@ When you search, Qdrant compares the question's vector with the saved vectors. I
 
 **Our solution: delete, then insert, for each file.**
 
-1. Every chunk saves its `metadata.file_id`.
-2. Before saving a file, delete all points with that file's `file_id`.
+1. Every chunk saves its `file_id` in its metadata.
+2. Before saving a file, delete all records with that file's `file_id`.
 3. Save the new chunks.
 
 Now you can run the ingestion as often as you like. Each file always has exactly one up-to-date set of chunks.
 
-**Why the "Index metadata.file_id" step?** Qdrant Cloud may need an **index** on a field before you can filter by it. An index also makes filtering faster. This step creates the index once. If it already exists, the workflow just continues.
-
 **Running it automatically (optional):** replace **Run ingestion** with a **Schedule Trigger** (for example, every night) or a **Google Drive Trigger** (when a file is created or updated).
 
-**When you delete a document from Drive,** also delete its points from Qdrant. Otherwise the agent still knows its old content.
+**When you delete a document from Drive,** also delete its records from Pinecone. Otherwise the agent still knows its old content.
 
 ---
 
@@ -196,9 +185,12 @@ Now you can run the ingestion as often as you like. Each file always has exactly
 - Starts Part 1 when you click **Execute workflow**.
 
 ### HTTP Request
-- Sends a request directly to Qdrant. Used for three steps: create the collection, create the index and delete old chunks.
-- **Credential:** **Header Auth**, with name `api-key` and your Qdrant API key as the value.
-- **On Error** is set to **Continue**, so a message like "collection already exists" doesn't stop the workflow.
+- Sends a request straight to Pinecone. Used for three steps: create the index, get its host and delete old chunks.
+- **Credential:** **Header Auth**, with name `Api-Key` and your Pinecone API key as the value.
+- **Create index** and **Delete old chunks** have **On Error** set to **Continue**. So a message like "index already exists" doesn't stop the workflow.
+
+### Wait (`Wait for index`)
+- Waits 10 seconds. A brand-new index needs a few seconds before it can save data.
 
 ### Google Drive
 - Works with files in your Google Drive. Used twice:
@@ -219,13 +211,13 @@ Now you can run the ingestion as often as you like. Each file always has exactly
 - Used twice: once to save the chunks and once to search. Both must use the **same model**.
 - Model: `text-embedding-3-small`. If you use Gemini, choose **Embeddings Google Gemini** with `gemini-embedding-001`.
 
-### Qdrant Vector Store
-- Connects RAG to Qdrant. Used in two modes today:
+### Pinecone Vector Store
+- Connects RAG to Pinecone. Used in two modes today:
   - **Insert Documents** (Part 1): saves the chunks and their vectors.
   - **Get Many** (Part 2): takes the question and returns the top chunks with their scores. **Limit** = 4.
 - On Day 3 you will use a third mode, **Retrieve Documents (As Tool for AI Agent)**.
-- **Qdrant Collection:** `shopanywhere_kb`
-- **Credential:** Qdrant API (your Cluster URL and API key).
+- **Pinecone Index:** `shopanywhere-kb`
+- **Credential:** **Pinecone API** (your API key).
 
 ### Chat Trigger (`Test search (chat)`)
 - Starts Part 2 when you send a message in **Open chat**.
@@ -242,14 +234,13 @@ Now you can run the ingestion as often as you like. Each file always has exactly
 3. Create these credentials and select them in the matching nodes:
    - **Google Drive OAuth2:** both Google Drive nodes
    - **OpenAI:** both Embeddings OpenAI nodes
-   - **Qdrant API** (Cluster URL and API key): both Qdrant Vector Store nodes
-   - **Header Auth** (name `api-key`, value = your Qdrant API key): all three HTTP Request nodes
-4. In the three HTTP Request nodes, replace `https://YOUR-CLUSTER-ID.REGION.cloud.qdrant.io:6333` with your Cluster URL.
-5. In **Find files in ShopAnywhere folder**, paste your folder ID.
-6. **Using Gemini instead of OpenAI?** Swap both embeddings nodes for **Embeddings Google Gemini** (`gemini-embedding-001`). Then, in **Create collection (if missing)**, change `"size": 1536` to `"size": 3072`.
-7. Click **Execute workflow**. Open the Qdrant dashboard: the collection `shopanywhere_kb` should now have points. Open one and look at its payload.
-8. Run the workflow again. The number of points should stay **the same**, because there are no duplicates.
-9. Click **Open chat** and try these searches:
+   - **Pinecone API** (your API key): both Pinecone Vector Store nodes
+   - **Header Auth** (name `Api-Key`, value = your Pinecone API key): all three HTTP Request nodes
+4. In **Find files in ShopAnywhere folder**, paste your folder ID.
+5. **Using Gemini instead of OpenAI?** Swap both embeddings nodes for **Embeddings Google Gemini** (`gemini-embedding-001`). Then, in **Create index (if missing)**, change `"dimension": 1536` to `"dimension": 3072`.
+6. Click **Execute workflow**. Then open **app.pinecone.io**: the index `shopanywhere-kb` should now have records. Open it and look at one record's metadata.
+7. Run the workflow again. The number of records should stay **the same**, because there are no duplicates. Pinecone can take a few seconds to update the count.
+8. Click **Open chat** and try these searches:
 
 | Search | What you should see |
 |---|---|
@@ -257,4 +248,11 @@ Now you can run the ingestion as often as you like. Each file always has exactly
 | Is express delivery available in my village? | A result from `shipping_policy.pdf` (express delivery is for metro cities only) |
 | Do you sell cars? | **Lower** scores, because nothing really matches |
 
-> **Getting a "vector dimension" or "wrong vector size" error?** The collection was created with a different vector size from your embedding model. For example, it was made with Gemini (3072) and you now use OpenAI (1536). Delete the `shopanywhere_kb` collection in the Qdrant dashboard and run the workflow again.
+### If something goes wrong
+
+| Problem | Fix |
+|---|---|
+| "Index not found" on the very first run | The new index wasn't ready yet. Click **Execute workflow** again. |
+| An error about the vector **dimension** | The index was made for a different embedding model. Delete `shopanywhere-kb` at app.pinecone.io and run the workflow again. |
+| An error about a **document schema** | The index was created in the Pinecone website with the wrong type. Delete it and let the workflow create it. |
+| 401 or "unauthorized" error | Check the API key in both credentials. The Header Auth name must be exactly `Api-Key`. |
