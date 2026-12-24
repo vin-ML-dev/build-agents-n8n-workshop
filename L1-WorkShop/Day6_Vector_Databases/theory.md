@@ -293,6 +293,15 @@ The workflow creates the index with these settings:
 
 You don't need this workflow again, unless you delete the index or change your embedding model.
 
+| Component | Purpose |
+|---|---|
+| Api-Key | Authenticates your request |
+| X-Pinecone-Api-Version | Specifies the API version |
+| Content-Type | Specifies the request body format |
+| JSON Body | Contains the index configuration |
+
+
+
 ### Step 2: Upload the PDF and chat
 
 1. In n8n, import `day2_chat_with_pdf_pinecone.json`.
