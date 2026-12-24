@@ -301,6 +301,10 @@ You don't need this workflow again, unless you delete the index or change your e
 | JSON Body | Contains the index configuration |
 
 
+**Cosine similarity** is a way to measure how similar two pieces of text are based on their meaning.
+
+In RAG (Retrieval-Augmented Generation), it helps find documents that are most relevant to a user's question.
+
 
 ### Step 2: Upload the PDF and chat
 
