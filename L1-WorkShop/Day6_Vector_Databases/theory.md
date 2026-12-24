@@ -209,6 +209,11 @@ So in our project, both words describe the same step: the agent's search in Pine
 
 > Similarity search is not only for text. An online shop can turn product photos into vectors and use similarity search to show "products that look like this one". That's similarity search, but it isn't semantic search of text.
 
+**Dense vectors** Represent the semantic meaning of text using numerical values (embeddings). They help find similar meanings, even when different words are used.
+
+**Sparse vectors**: Represent text using mostly zero values and non-zero values for specific terms, making them useful for keyword-based searches.
+
+**Dense = Semantic search; Sparse = Keyword search.**
 ---
 
 ## 8. Avoiding duplicates
