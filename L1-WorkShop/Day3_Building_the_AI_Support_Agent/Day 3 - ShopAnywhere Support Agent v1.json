@@ -3,35 +3,17 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Day 3 - ShopAnywhere Support Agent v1\n**1. Get the message:** from the website chat or Telegram. *Customer message* puts both into the same fields.\n**2. Answer:** the AI Agent searches Pinecone (`shopanywhere-kb-legacy`) and remembers the chat in Postgres.\n**3. Format:** the Basic LLM Chain turns the reply into JSON (answer + sources).\n**4. Classify:** the Text Classifier finds the question's category.\n**5. Save:** the ticket is saved in the Postgres table `support_tickets`.\n**6. Reply:** on Telegram or in the website chat.\n\nBefore you start: run `setup.sql` in your database, and make sure the Day 2 PDF is in Pinecone.",
-        "height": 420,
-        "width": 460,
-        "color": 5
+        "options": {}
       },
-      "id": "f65bfb12-8106-4505-9589-929c113938d3",
-      "name": "Day 3 Note",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -520,
-        -420
-      ]
-    },
-    {
-      "parameters": {
-        "options": {
-          "responseMode": "lastNode"
-        }
-      },
-      "id": "8307bd21-6305-4733-a1b2-0e352482698e",
+      "id": "06b0cde1-9ba0-427d-a366-ed5fbfe886ad",
       "name": "When chat message received",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.1,
       "position": [
-        0,
-        -120
+        512,
+        288
       ],
-      "webhookId": "828fae97-cf64-4940-9e93-2fe4eda01323"
+      "webhookId": "c5ab4b86-f3c3-47c5-8e58-c8d297a4e6df"
     },
     {
       "parameters": {
@@ -40,15 +22,21 @@
         ],
         "additionalFields": {}
       },
-      "id": "7fb27939-fa02-4770-b1ae-adb2b27e0643",
+      "id": "6ac67b4d-baec-446d-9842-785cbea248a8",
       "name": "Telegram Trigger",
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.2,
       "position": [
-        0,
-        120
+        512,
+        528
       ],
-      "webhookId": "9634eafe-1b2c-4fe2-b5ec-4f934aeb8422"
+      "webhookId": "237ac28b-cc33-4aeb-8d74-c7855a7046c6",
+      "credentials": {
+        "telegramApi": {
+          "id": "EajmgsLCDG6Naiyq",
+          "name": "Telegram account"
+        }
+      }
     },
     {
       "parameters": {
@@ -82,13 +70,13 @@
         },
         "options": {}
       },
-      "id": "e85def52-f406-4f19-b2d5-9f888b4b5a12",
+      "id": "251e5db5-d938-4e47-8dea-2cebce883164",
       "name": "Customer message",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        240,
-        0
+        752,
+        400
       ]
     },
     {
@@ -99,51 +87,60 @@
           "systemMessage": "Act as a customer support staff member on behalf of ShopAnywhere, an online shopping store. You speak for ShopAnywhere, so talk to customers like a friendly, polite and helpful member of our support team, using \"we\" and \"our\" for ShopAnywhere.\n\nYou can help with ANY question about ShopAnywhere. This includes the products we sell, prices and offers, orders, payments, shipping and delivery, returns and refunds, cancellations, the customer's account and contacting support.\n\nWhen the customer says \"you\", \"your\", \"your store\" or \"your company\", they mean ShopAnywhere. So a question like \"What products do you sell?\" or \"Where are you based?\" is a ShopAnywhere question.\n\nHow to answer:\n1. For every question about ShopAnywhere, search the knowledge base first with the faq_documents tool.\n2. If you are not sure whether a question is about ShopAnywhere, treat it as a ShopAnywhere question and search first.\n3. Answer using ONLY the information from the knowledge base. Never make up products, policies, prices, dates or other details.\n4. If the knowledge base does not have the answer, say: \"Sorry, I couldn't find that in our FAQ. Please contact the ShopAnywhere support team and they'll be happy to help.\"\n5. Keep answers short, clear and friendly, and use simple words.\n6. Use the earlier messages in this conversation, so follow-up questions make sense.\n\nSources: every search result has a \"source\" field with a file name. When your answer uses the knowledge base, end it with a new line like this:\nSources: shopanywhere_faq.pdf\nList only the files you actually used. If you didn't use the knowledge base, don't add a Sources line.\n\nGreetings: if the customer says hello or thanks you, reply warmly and ask how you can help. You don't need to search for this.\n\nOff-topic questions: only when a question is clearly NOT about ShopAnywhere or shopping with us (for example general knowledge, coding, homework, news or questions about other companies), do not answer it. Politely say: \"Sorry, I can only help with questions about ShopAnywhere, like our products, orders, shipping, payments and returns. Is there anything I can help you with today?\""
         }
       },
-      "id": "5fce4399-4deb-4458-80b8-ba14dc986046",
+      "id": "4e2b9c11-2394-4e5b-a365-7b81a2a7a283",
       "name": "Support Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
       "position": [
-        480,
-        0
+        992,
+        400
       ]
     },
     {
       "parameters": {
         "model": {
           "__rl": true,
+          "value": "gpt-4o-mini",
           "mode": "list",
-          "value": "gpt-5-mini",
-          "cachedResultName": "gpt-5-mini"
+          "cachedResultName": "gpt-4o-mini"
         },
-        "options": {
-          "reasoningEffort": "low"
-        }
+        "options": {}
       },
-      "id": "b1157abd-4dbb-4545-99b8-854ca34ca2f1",
+      "id": "0dd1ea31-50e4-4b3e-aece-2a46b48f4a35",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
       "position": [
-        360,
-        240
-      ]
+        800,
+        624
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "COuNkjKS9tTlOAsK",
+          "name": "OpenAI account"
+        }
+      }
     },
     {
       "parameters": {
         "sessionIdType": "customKey",
         "sessionKey": "={{ $('Customer message').item.json.sessionId }}",
-        "tableName": "n8n_chat_histories",
         "contextWindowLength": 10
       },
-      "id": "6af4b019-284c-4f1d-8fec-19edabd8ee2f",
+      "id": "02ef4b77-a7bc-41bd-a43f-9ea026edc220",
       "name": "Postgres Chat Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "typeVersion": 1.3,
       "position": [
-        520,
-        240
-      ]
+        976,
+        624
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "gKBSjyGdq74xadr4",
+          "name": "Postgres account"
+        }
+      }
     },
     {
       "parameters": {
@@ -155,31 +152,41 @@
           "value": "shopanywhere-kb-legacy",
           "mode": "id"
         },
-        "topK": 4,
         "options": {}
       },
-      "id": "19547707-2042-4110-b31b-e0773dd343a6",
+      "id": "9907aa49-836d-42f6-acfd-83f90e34c7c1",
       "name": "Pinecone Vector Store (knowledge base)",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
       "typeVersion": 1.1,
       "position": [
-        680,
-        240
-      ]
+        1088,
+        624
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "ArtPnfJ0kYytfZwx",
+          "name": "Pinecone account"
+        }
+      }
     },
     {
       "parameters": {
-        "model": "text-embedding-3-small",
         "options": {}
       },
-      "id": "a7672e4b-116b-45b7-8f5f-5183560655c1",
+      "id": "bf9bba6a-e6b9-4f15-9231-1b341da352fb",
       "name": "Embeddings OpenAI",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        680,
-        440
-      ]
+        1184,
+        848
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "COuNkjKS9tTlOAsK",
+          "name": "OpenAI account"
+        }
+      }
     },
     {
       "parameters": {
@@ -187,48 +194,51 @@
         "text": "=Turn the support agent's reply below into JSON.\n\n- \"answer\": the reply text for the customer, WITHOUT the \"Sources:\" line. Keep the wording the same.\n- \"sources\": a list of the file names from the \"Sources:\" line. If there is no Sources line, use an empty list [].\n\nSupport agent's reply:\n{{ $json.output }}",
         "hasOutputParser": true
       },
-      "id": "451f6e3f-2355-47a1-b418-1e5fbc7bdf25",
+      "id": "b8c7c151-f396-4bb8-97cb-a872e801ce31",
       "name": "Format reply (Basic LLM Chain)",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.5,
       "position": [
-        860,
-        0
+        1360,
+        400
       ]
     },
     {
       "parameters": {
         "model": {
           "__rl": true,
+          "value": "gpt-4o-mini",
           "mode": "list",
-          "value": "gpt-5-mini",
-          "cachedResultName": "gpt-5-mini"
+          "cachedResultName": "gpt-4o-mini"
         },
-        "options": {
-          "reasoningEffort": "low"
-        }
+        "options": {}
       },
-      "id": "e1666243-3f13-48cb-a900-8a1c913fae0f",
+      "id": "f702db70-7cb2-4e6d-bd20-961bb60056cc",
       "name": "OpenAI Chat Model (helpers)",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
       "position": [
-        860,
-        240
-      ]
+        1376,
+        720
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "COuNkjKS9tTlOAsK",
+          "name": "OpenAI account"
+        }
+      }
     },
     {
       "parameters": {
-        "schemaType": "fromJson",
         "jsonSchemaExample": "{\n  \"answer\": \"You can return most items within 30 days of delivery.\",\n  \"sources\": [\"shopanywhere_faq.pdf\"]\n}"
       },
-      "id": "7a80ec7f-7501-460b-8e6f-9b6e49b66204",
+      "id": "625a921f-e99e-4e5e-ac5b-43a3bb0004c1",
       "name": "Structured Output Parser",
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.2,
       "position": [
-        1020,
-        240
+        1568,
+        784
       ]
     },
     {
@@ -267,13 +277,13 @@
           "includeConfidenceScores": true
         }
       },
-      "id": "4d0875df-52bd-4db8-a972-2564d8f7e0ac",
+      "id": "d48a9481-7d43-4869-8664-1592236989bd",
       "name": "Classify category (Text Classifier)",
       "type": "@n8n/n8n-nodes-langchain.textClassifier",
       "typeVersion": 1.1,
       "position": [
-        1220,
-        0
+        1728,
+        400
       ]
     },
     {
@@ -320,13 +330,13 @@
         },
         "options": {}
       },
-      "id": "023b9346-c18d-4921-86b4-850b6d5d0b75",
+      "id": "9518770b-087d-49b5-acbe-7564187e3133",
       "name": "Build ticket",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1500,
-        0
+        2128,
+        464
       ]
     },
     {
@@ -344,19 +354,110 @@
         "columns": {
           "mappingMode": "autoMapInputData",
           "value": {},
-          "matchingColumns": [],
-          "schema": []
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customer_message",
+              "displayName": "customer_message",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "answer",
+              "displayName": "answer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sources",
+              "displayName": "sources",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
         "options": {}
       },
-      "id": "321d055c-8418-4301-9109-3fe793e1dd3d",
+      "id": "fe76875f-06c8-43d8-b257-183461b974ae",
       "name": "Save ticket (Postgres)",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        1740,
-        0
-      ]
+        2320,
+        464
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "gKBSjyGdq74xadr4",
+          "name": "Postgres account"
+        }
+      }
     },
     {
       "parameters": {
@@ -382,13 +483,13 @@
         },
         "options": {}
       },
-      "id": "a80cd01b-83c4-40f5-b58d-959de728e908",
+      "id": "7a4f93f8-c8a7-42d9-84d5-a00b8a9bc4f9",
       "name": "Which channel?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1980,
-        0
+        2512,
+        464
       ]
     },
     {
@@ -399,15 +500,21 @@
           "appendAttribution": false
         }
       },
-      "id": "a7db5972-f179-460d-91c1-552c63927bd2",
+      "id": "9bad6ccb-60d1-4da3-a33c-4bc711821498",
       "name": "Reply on Telegram",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        2220,
-        -120
+        2720,
+        288
       ],
-      "webhookId": "c5b63c0d-4561-494a-912a-ce438cb1a65c"
+      "webhookId": "e6590505-bd32-483f-9218-5ad5d88f27ae",
+      "credentials": {
+        "telegramApi": {
+          "id": "EajmgsLCDG6Naiyq",
+          "name": "Telegram account"
+        }
+      }
     },
     {
       "parameters": {
@@ -423,16 +530,17 @@
         },
         "options": {}
       },
-      "id": "cfc28bd5-0c79-4fb5-8f4a-39ff54fe075f",
+      "id": "e442a25b-bbaf-4586-a4f5-310954226a93",
       "name": "Reply in website chat",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2220,
-        120
+        2752,
+        544
       ]
     }
   ],
+  "pinData": {},
   "connections": {
     "When chat message received": {
       "main": [
@@ -654,13 +762,17 @@
       ]
     }
   },
-  "pinData": {},
-  "active": false,
+  "active": true,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
-  "tags": [],
+  "versionId": "7d33b9bd-1c01-4a93-a6b3-b8004d564606",
   "meta": {
-    "templateCredsSetupCompleted": false
-  }
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9947a4cdb5769dfe32296100cf92992558dede0617901094db072017de7806bb"
+  },
+  "nodeGroups": [],
+  "id": "0HZQUYjE61MJixOP",
+  "tags": []
 }
