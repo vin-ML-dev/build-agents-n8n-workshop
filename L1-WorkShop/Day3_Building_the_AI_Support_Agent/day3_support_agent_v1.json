@@ -1,0 +1,666 @@
+{
+  "name": "Day 3 - ShopAnywhere Support Agent v1",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Day 3 - ShopAnywhere Support Agent v1\n**1. Get the message:** from the website chat or Telegram. *Customer message* puts both into the same fields.\n**2. Answer:** the AI Agent searches Pinecone (`shopanywhere-kb-legacy`) and remembers the chat in Postgres.\n**3. Format:** the Basic LLM Chain turns the reply into JSON (answer + sources).\n**4. Classify:** the Text Classifier finds the question's category.\n**5. Save:** the ticket is saved in the Postgres table `support_tickets`.\n**6. Reply:** on Telegram or in the website chat.\n\nBefore you start: run `setup.sql` in your database, and make sure the Day 2 PDF is in Pinecone.",
+        "height": 420,
+        "width": 460,
+        "color": 5
+      },
+      "id": "f65bfb12-8106-4505-9589-929c113938d3",
+      "name": "Day 3 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "8307bd21-6305-4733-a1b2-0e352482698e",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        -120
+      ],
+      "webhookId": "828fae97-cf64-4940-9e93-2fe4eda01323"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "7fb27939-fa02-4770-b1ae-adb2b27e0643",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        120
+      ],
+      "webhookId": "9634eafe-1b2c-4fe2-b5ec-4f934aeb8422"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c5e7055a-ae5b-48c3-aa6f-282cf50029a4",
+              "name": "chatInput",
+              "value": "={{ $json.chatInput ?? $json.message?.text ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "5f9a3423-0dc7-4e21-a235-6d7efd9c8863",
+              "name": "channel",
+              "value": "={{ $json.message ? 'telegram' : 'web' }}",
+              "type": "string"
+            },
+            {
+              "id": "e51e8bd7-9e00-4ff4-9c58-2648dc335d81",
+              "name": "sessionId",
+              "value": "={{ $json.message ? 'telegram-' + $json.message.chat.id : $json.sessionId }}",
+              "type": "string"
+            },
+            {
+              "id": "0596b2a9-c76c-4728-99b4-09f6365e33f3",
+              "name": "telegramChatId",
+              "value": "={{ $json.message?.chat?.id ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e85def52-f406-4f19-b2d5-9f888b4b5a12",
+      "name": "Customer message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "Act as a customer support staff member on behalf of ShopAnywhere, an online shopping store. You speak for ShopAnywhere, so talk to customers like a friendly, polite and helpful member of our support team, using \"we\" and \"our\" for ShopAnywhere.\n\nYou can help with ANY question about ShopAnywhere. This includes the products we sell, prices and offers, orders, payments, shipping and delivery, returns and refunds, cancellations, the customer's account and contacting support.\n\nWhen the customer says \"you\", \"your\", \"your store\" or \"your company\", they mean ShopAnywhere. So a question like \"What products do you sell?\" or \"Where are you based?\" is a ShopAnywhere question.\n\nHow to answer:\n1. For every question about ShopAnywhere, search the knowledge base first with the faq_documents tool.\n2. If you are not sure whether a question is about ShopAnywhere, treat it as a ShopAnywhere question and search first.\n3. Answer using ONLY the information from the knowledge base. Never make up products, policies, prices, dates or other details.\n4. If the knowledge base does not have the answer, say: \"Sorry, I couldn't find that in our FAQ. Please contact the ShopAnywhere support team and they'll be happy to help.\"\n5. Keep answers short, clear and friendly, and use simple words.\n6. Use the earlier messages in this conversation, so follow-up questions make sense.\n\nSources: every search result has a \"source\" field with a file name. When your answer uses the knowledge base, end it with a new line like this:\nSources: shopanywhere_faq.pdf\nList only the files you actually used. If you didn't use the knowledge base, don't add a Sources line.\n\nGreetings: if the customer says hello or thanks you, reply warmly and ask how you can help. You don't need to search for this.\n\nOff-topic questions: only when a question is clearly NOT about ShopAnywhere or shopping with us (for example general knowledge, coding, homework, news or questions about other companies), do not answer it. Politely say: \"Sorry, I can only help with questions about ShopAnywhere, like our products, orders, shipping, payments and returns. Is there anything I can help you with today?\""
+        }
+      },
+      "id": "5fce4399-4deb-4458-80b8-ba14dc986046",
+      "name": "Support Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "options": {
+          "reasoningEffort": "low"
+        }
+      },
+      "id": "b1157abd-4dbb-4545-99b8-854ca34ca2f1",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        360,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Customer message').item.json.sessionId }}",
+        "tableName": "n8n_chat_histories",
+        "contextWindowLength": 10
+      },
+      "id": "6af4b019-284c-4f1d-8fec-19edabd8ee2f",
+      "name": "Postgres Chat Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        520,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "faq_documents",
+        "toolDescription": "Searches the ShopAnywhere knowledge base (FAQ and policies). Use it for every ShopAnywhere question. Each result includes the text and its source file name.",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "shopanywhere-kb-legacy",
+          "mode": "id"
+        },
+        "topK": 4,
+        "options": {}
+      },
+      "id": "19547707-2042-4110-b31b-e0773dd343a6",
+      "name": "Pinecone Vector Store (knowledge base)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "id": "a7672e4b-116b-45b7-8f5f-5183560655c1",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Turn the support agent's reply below into JSON.\n\n- \"answer\": the reply text for the customer, WITHOUT the \"Sources:\" line. Keep the wording the same.\n- \"sources\": a list of the file names from the \"Sources:\" line. If there is no Sources line, use an empty list [].\n\nSupport agent's reply:\n{{ $json.output }}",
+        "hasOutputParser": true
+      },
+      "id": "451f6e3f-2355-47a1-b418-1e5fbc7bdf25",
+      "name": "Format reply (Basic LLM Chain)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        860,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "options": {
+          "reasoningEffort": "low"
+        }
+      },
+      "id": "e1666243-3f13-48cb-a900-8a1c913fae0f",
+      "name": "OpenAI Chat Model (helpers)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n  \"answer\": \"You can return most items within 30 days of delivery.\",\n  \"sources\": [\"shopanywhere_faq.pdf\"]\n}"
+      },
+      "id": "7a80ec7f-7501-460b-8e6f-9b6e49b66204",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1020,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $('Customer message').item.json.chatInput }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "orders_delivery",
+              "description": "Order status, tracking, shipping, delivery times and charges"
+            },
+            {
+              "category": "payments",
+              "description": "Payment methods, Cash on Delivery, failed payments, invoices"
+            },
+            {
+              "category": "returns_refunds",
+              "description": "Returns, exchanges, refunds and cancellations"
+            },
+            {
+              "category": "products",
+              "description": "Products we sell, availability, prices and offers"
+            },
+            {
+              "category": "account",
+              "description": "Login, profile, address changes and account problems"
+            },
+            {
+              "category": "general",
+              "description": "Greetings, support hours, contact details and other ShopAnywhere questions"
+            }
+          ]
+        },
+        "options": {
+          "fallback": "other",
+          "includeConfidenceScores": true
+        }
+      },
+      "id": "4d0875df-52bd-4db8-a972-2564d8f7e0ac",
+      "name": "Classify category (Text Classifier)",
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        1220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "48b4f4e2-6b40-4515-93a4-6e55ac33a1fa",
+              "name": "session_id",
+              "value": "={{ $('Customer message').item.json.sessionId }}",
+              "type": "string"
+            },
+            {
+              "id": "fd967354-a240-4e1f-b0aa-a353fbdb7668",
+              "name": "channel",
+              "value": "={{ $('Customer message').item.json.channel }}",
+              "type": "string"
+            },
+            {
+              "id": "600cef11-5d9a-4285-89b5-155deaac8b70",
+              "name": "customer_message",
+              "value": "={{ $('Customer message').item.json.chatInput }}",
+              "type": "string"
+            },
+            {
+              "id": "c2fd0dfa-df49-4432-a019-edf0ba5b7257",
+              "name": "answer",
+              "value": "={{ $('Format reply (Basic LLM Chain)').item.json.output.answer }}",
+              "type": "string"
+            },
+            {
+              "id": "9c92d366-d1d2-4275-b77c-af2247690601",
+              "name": "sources",
+              "value": "={{ ($('Format reply (Basic LLM Chain)').item.json.output.sources || []).join(', ') }}",
+              "type": "string"
+            },
+            {
+              "id": "23348358-6dc0-49c8-a580-9f5a01e9f4ca",
+              "name": "category",
+              "value": "={{ $json.classification?.category ?? 'unknown' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "023b9346-c18d-4921-86b4-850b6d5d0b75",
+      "name": "Build ticket",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1500,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "support_tickets",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "321d055c-8418-4301-9109-3fe793e1dd3d",
+      "name": "Save ticket (Postgres)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1740,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7fdcb9c6-6a22-4509-a839-9e8094dc729a",
+              "leftValue": "={{ $('Customer message').item.json.channel }}",
+              "rightValue": "telegram",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a80cd01b-83c4-40f5-b58d-959de728e908",
+      "name": "Which channel?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Customer message').item.json.telegramChatId }}",
+        "text": "={{ $('Build ticket').item.json.answer }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a7db5972-f179-460d-91c1-552c63927bd2",
+      "name": "Reply on Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2220,
+        -120
+      ],
+      "webhookId": "c5b63c0d-4561-494a-912a-ce438cb1a65c"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "80fe8eb2-e87d-4d20-ad74-72353d68bf14",
+              "name": "output",
+              "value": "={{ $('Build ticket').item.json.answer }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cfc28bd5-0c79-4fb5-8f4a-39ff54fe075f",
+      "name": "Reply in website chat",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2220,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Customer message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Customer message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer message": {
+      "main": [
+        [
+          {
+            "node": "Support Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Support Agent": {
+      "main": [
+        [
+          {
+            "node": "Format reply (Basic LLM Chain)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format reply (Basic LLM Chain)": {
+      "main": [
+        [
+          {
+            "node": "Classify category (Text Classifier)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build ticket": {
+      "main": [
+        [
+          {
+            "node": "Save ticket (Postgres)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save ticket (Postgres)": {
+      "main": [
+        [
+          {
+            "node": "Which channel?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify category (Text Classifier)": {
+      "main": [
+        [
+          {
+            "node": "Build ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which channel?": {
+      "main": [
+        [
+          {
+            "node": "Reply on Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply in website chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Support Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Support Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store (knowledge base)": {
+      "ai_tool": [
+        [
+          {
+            "node": "Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store (knowledge base)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model (helpers)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Format reply (Basic LLM Chain)",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Classify category (Text Classifier)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Format reply (Basic LLM Chain)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
