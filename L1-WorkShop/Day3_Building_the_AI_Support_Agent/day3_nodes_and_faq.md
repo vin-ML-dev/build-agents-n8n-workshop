@@ -70,7 +70,7 @@ Gives the agent **memory**. It saves every message in Postgres, and when a new m
 ### 7. Pinecone Vector Store (knowledge base)
 The agent's **search tool**. It finds the 4 chunks of our FAQ that best match the question.
 
-Make sure the **Pinecone Index** is `shopanywhere-kb-legacy`, the same one we used on Day 2. The tool's name is `faq_documents`. The system message uses that name, so don't change it.
+Make sure the **Pinecone Index** is `shopanywhere-kb-legacy` and the **Namespace** is `shopanywhere`, the same as Day 2. The tool's name is `faq_documents`. The system message uses that name, so don't change it.
 
 ### 8. Embeddings OpenAI
 Turns the question into numbers (a vector), so Pinecone can search by meaning. It has to be the **same model** we used on Day 2: `text-embedding-3-small`.

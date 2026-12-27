@@ -4,7 +4,7 @@
 
 **Learning outcome:** Understand what a vector database is, and connect your AI agent to Pinecone.
 
-**Workflow files:** `day2_create_pinecone_index.json` (run once) and `day2_chat_with_pdf_pinecone.json`
+**Workflow files:** `day2_create_pinecone_index.json` (run once), `day2_chat_with_pdf_pinecone.json`, and `day2_delete_all_vectors.json` (only when you want to start fresh)
 
 ---
 
@@ -126,7 +126,8 @@ The workflow is the same as Day 1. Only the vector store nodes are different:
 |---|---|---|
 | **Vector store** | Simple Vector Store (in n8n's memory) | Pinecone Vector Store (in the cloud) |
 | **What links the two parts** | Memory key `shopanywhere_faq` | Pinecone index `shopanywhere-kb-legacy` |
-| **Replacing an old upload** | Clear Store = On | Clear Namespace = On |
+| **Replacing an old upload** | Clear Store = On | Clear Namespace = On, with namespace `shopanywhere` |
+| **Files per upload** | One PDF | Several PDFs at once |
 | **After n8n restarts** | Data is lost, so you upload again | **Data is still there** |
 
 As on Day 1, **Part 1 (left)** prepares the document and **Part 2 (right)** answers questions.
@@ -209,20 +210,35 @@ So in our project, both words describe the same step: the agent's search in Pine
 
 > Similarity search is not only for text. An online shop can turn product photos into vectors and use similarity search to show "products that look like this one". That's similarity search, but it isn't semantic search of text.
 
-**Dense vectors** Represent the semantic meaning of text using numerical values (embeddings). They help find similar meanings, even when different words are used.
-
-**Sparse vectors**: Represent text using mostly zero values and non-zero values for specific terms, making them useful for keyword-based searches.
-
-**Dense = Semantic search; Sparse = Keyword search.**
 ---
 
 ## 8. Avoiding duplicates
 
 If you upload the same PDF twice, every chunk could be saved **twice**. Then search returns the same chunk twice, and if a policy changed, old and new versions both appear.
 
-To stop this, the **Pinecone Vector Store (insert)** node has **Clear Namespace** turned on. Before saving a new upload, it deletes everything already in the index. So the index always holds just the latest PDF.
+### What is a namespace?
 
-> A **namespace** is a section inside an index. We use the default one, so clearing it empties the index.
+A **namespace** is a **section inside an index**. One index can have several namespaces, and each one holds its own vectors. A search only looks in **one** namespace.
+
+We save all ShopAnywhere documents in a namespace called `shopanywhere`.
+
+### How we avoid duplicates
+
+The **Pinecone Vector Store (insert)** node has two settings:
+- **Namespace:** `shopanywhere`
+- **Clear Namespace:** On
+
+Before saving a new upload, it **deletes everything** in the `shopanywhere` namespace. Then it saves the new PDFs. So the namespace always holds exactly the latest upload, with no duplicates.
+
+> ⚠️ **Clear Namespace only works when a namespace name is filled in.** If the namespace is empty, nothing is cleared, and every upload adds duplicates.
+
+Because each upload replaces everything, **always upload all your PDFs together** (FAQ, return policy and shipping policy) in one go.
+
+The search tool must use the **same namespace** (`shopanywhere`), or it searches an empty section and finds nothing.
+
+### Starting fresh
+
+To delete **all** vectors but keep the index, run `day2_delete_all_vectors.json` once. It clears both the `shopanywhere` namespace and the default namespace (where uploads went before we used a namespace).
 
 ---
 
@@ -230,7 +246,7 @@ To stop this, the **Pinecone Vector Store (insert)** node has **Clear Namespace*
 
 These nodes are the **same as Day 1**:
 
-- **Upload FAQ PDF (Form Trigger):** the upload page for the PDF
+- **Upload PDFs (Form Trigger):** the upload page. It now accepts **several PDFs at once**.
 - **Default Data Loader:** reads the PDF and gets its text
 - **Recursive Character Text Splitter:** cuts the text into chunks (Chunk Size **800**, Overlap **100**)
 - **Embeddings OpenAI:** turns text into vectors (`text-embedding-3-small`). Used twice: once to save and once to search.
@@ -241,10 +257,16 @@ These nodes are the **same as Day 1**:
 
 These nodes are **new today**:
 
+### One item per file (Code)
+- The form sends all the PDFs together, as one item.
+- This node splits them, so each PDF becomes its **own item**, with its file name in `fileName`.
+- The Default Data Loader then saves each chunk with the right **source**, for example `return_policy.pdf`. Its `source` metadata is now `{{ $json.fileName }}`.
+
 ### Pinecone Vector Store (insert)
 - Saves the chunks and their vectors in Pinecone.
 - **Operation mode:** Insert Documents
 - **Pinecone Index:** `shopanywhere-kb-legacy`
+- **Namespace:** `shopanywhere` (in Options)
 - **Clear Namespace:** On, so each upload replaces the old one
 - **Credential:** Pinecone API (your API key)
 
@@ -253,6 +275,7 @@ These nodes are **new today**:
 - **Operation mode:** Retrieve Documents (As Tool for AI Agent)
 - **Name:** `faq_documents`, the same name the system message uses
 - **Pinecone Index:** `shopanywhere-kb-legacy`, the **same index** as the insert node
+- **Namespace:** `shopanywhere`, the **same namespace** as the insert node (in Options)
 - **Limit:** 4
 - **Credential:** Pinecone API
 
@@ -293,26 +316,13 @@ The workflow creates the index with these settings:
 
 You don't need this workflow again, unless you delete the index or change your embedding model.
 
-| Component | Purpose |
-|---|---|
-| Api-Key | Authenticates your request |
-| X-Pinecone-Api-Version | Specifies the API version |
-| Content-Type | Specifies the request body format |
-| JSON Body | Contains the index configuration |
-
-
-**Cosine similarity** is a way to measure how similar two pieces of text are based on their meaning.
-
-In RAG (Retrieval-Augmented Generation), it helps find documents that are most relevant to a user's question.
-
-
 ### Step 2: Upload the PDF and chat
 
 1. In n8n, import `day2_chat_with_pdf_pinecone.json`.
 2. Create these credentials and select them in the matching nodes:
    - **OpenAI:** OpenAI Chat Model, Embeddings OpenAI (store) and Embeddings OpenAI (search)
    - **Pinecone API** (your API key): both Pinecone Vector Store nodes
-3. Click **Execute workflow**. Open the **Upload FAQ PDF** form and upload `shopanywhere_faq.pdf` from the `sample_docs` folder.
+3. Click **Execute workflow**. Open the **Upload PDFs** form and select **all the PDFs** from the `sample_docs` folder together (hold **Ctrl** to select several). Submit.
 4. Click **Open chat** and ask these questions:
 
 | Question | Expected answer |
@@ -331,7 +341,7 @@ In RAG (Retrieval-Augmented Generation), it helps find documents that are most r
 - **In n8n:** open the upload's execution and click **Pinecone Vector Store (insert)**. The number of output items is the number of chunks saved, one item per chunk.
 - **In Pinecone:** open **Indexes → shopanywhere-kb-legacy**. The page shows the **record count**. Each record is one chunk. It can take a few seconds to update, so refresh if needed.
 
-Upload the same PDF again: the count should stay **the same**, because Clear Namespace replaces the old chunks.
+Upload the same PDFs again: the count should stay **the same**, because Clear Namespace replaces the old chunks.
 
 **What is saved in each chunk?** In Pinecone, open the index, go to the **Browser** tab and click a record. You'll see:
 

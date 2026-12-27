@@ -1,0 +1,161 @@
+{
+  "name": "Day 2 - Delete all vectors (keeps the index)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Delete all vectors (keeps the index)\nDeletes every vector in `shopanywhere-kb-legacy`. The index itself stays.\n\n1. Select your **Header Auth** credential (name `Api-Key`, value = your Pinecone API key) in both HTTP nodes. It's the same one you used to create the index.\n2. Click **Execute workflow**.\n3. At app.pinecone.io, the record count goes to **0** after a few seconds.\n\nIt clears the **default** namespace (where Day 1\u20132 uploads went before) and the `shopanywhere` namespace.",
+        "height": 340,
+        "width": 440,
+        "color": 5
+      },
+      "id": "5c78d858-1c0b-4fe7-ae7d-ab33f666e3cb",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -500,
+        -160
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "7fa34782-593a-445a-9a7f-5fdaf2715b70",
+      "name": "Run once",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.pinecone.io/indexes/shopanywhere-kb-legacy",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Pinecone-Api-Version",
+              "value": "2026-04"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "da0aab82-a6f6-4f2b-8690-b6c95f08a30b",
+      "name": "Get index host",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://{{ $('Get index host').item.json.host }}/vectors/delete",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Pinecone-Api-Version",
+              "value": "2026-04"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"deleteAll\": true\n}",
+        "options": {}
+      },
+      "id": "0acce40e-2409-4cce-96d8-ae56c3623d97",
+      "name": "Delete default namespace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://{{ $('Get index host').item.json.host }}/vectors/delete",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Pinecone-Api-Version",
+              "value": "2026-04"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"deleteAll\": true,\n  \"namespace\": \"shopanywhere\"\n}",
+        "options": {}
+      },
+      "id": "febf6db3-ecb7-4ccb-96e2-7081fc2bbd08",
+      "name": "Delete shopanywhere namespace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Run once": {
+      "main": [
+        [
+          {
+            "node": "Get index host",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get index host": {
+      "main": [
+        [
+          {
+            "node": "Delete default namespace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete default namespace": {
+      "main": [
+        [
+          {
+            "node": "Delete shopanywhere namespace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

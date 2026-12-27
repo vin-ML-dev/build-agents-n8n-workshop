@@ -55,6 +55,7 @@ Important settings:
 - **Name:** `faq_documents`. The agent's rules (the system prompt) use this name.
 - **Description:** explains what the tool does. The agent reads this to decide when to use it.
 - **Pinecone Index:** `shopanywhere-kb-legacy`. This is the **same index** you used on Day 2. That's how the agent finds the PDF you uploaded.
+- **Namespace:** `shopanywhere` (in Options). The **same namespace** as Day 2.
 - **Limit:** 4. Each search returns the 4 best-matching chunks.
 
 The **Embeddings OpenAI** node turns the question into a vector for the search. It must use the **same model** as Day 2: `text-embedding-3-small`.
@@ -361,6 +362,7 @@ At the end, the **Which channel?** node checks the `channel` field:
 - **What it does:** the agent's search tool (section 2).
 - **Mode:** Retrieve Documents (As Tool for AI Agent)
 - **Pinecone Index:** `shopanywhere-kb-legacy`
+- **Namespace:** `shopanywhere`
 - **Credential:** Pinecone API
 
 ### Basic LLM Chain (`Format reply`)
@@ -400,7 +402,7 @@ At the end, the **Which channel?** node checks the `channel` field:
 ## 11. Hands-on project: ShopAnywhere Support Agent v1
 
 ### Before you start
-Check that the Day 2 PDF is still in Pinecone. At app.pinecone.io, open the index `shopanywhere-kb-legacy`. It should have records.
+Check that the Day 2 PDFs are still in Pinecone. At app.pinecone.io, open the index `shopanywhere-kb-legacy`. The `shopanywhere` namespace should have records.
 
 ### Step 1: Set up the database
 1. Create your Supabase project and run `setup.sql` (section 9).
@@ -471,6 +473,6 @@ Restart n8n, or wait until tomorrow. Then send a follow-up question in the same 
 | The Telegram bot doesn't reply | Activate the workflow. Check that the Telegram credential is selected in both Telegram nodes. |
 | Telegram error "chat not found" | The Chat ID is wrong. It must come from the Customer message node. |
 | `category` shows `unknown` | Turn on **Include Confidence Scores** in the Text Classifier. If you can't find this option, your n8n version is too old. Update n8n. |
-| The agent says it couldn't find anything | Check that the Day 2 PDF is in `shopanywhere-kb-legacy`, and that you use the same embedding model as Day 2. |
+| The agent says it couldn't find anything | Check that the Day 2 PDFs are in `shopanywhere-kb-legacy`, namespace `shopanywhere`, and that you use the same embedding model as Day 2. |
 | The agent forgets earlier messages | Check that Postgres Chat Memory gets its session ID from the Customer message node. |
 | There's no Sources line in the answer | The agent didn't search. That's normal for greetings and off-topic questions. |
