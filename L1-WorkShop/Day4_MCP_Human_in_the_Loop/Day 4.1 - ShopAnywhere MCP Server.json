@@ -1,0 +1,161 @@
+{
+  "name": "Day 4.1 - ShopAnywhere MCP Server",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "shopanywhere-tools"
+      },
+      "id": "8d58b903-563d-4082-975d-19b792006c49",
+      "name": "MCP Server Trigger",
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2,
+      "position": [
+        560,
+        368
+      ],
+      "webhookId": "2951ff56-15c6-4f9e-9e26-5d1f57a6cce7"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Gets everything about one order: status, item, amount, delivery and tracking, the customer, payment (method, status and any payment_problem), returns, refunds, and can_return with return_info.",
+        "url": "=https://agentdemo.pythonanywhere.com/api/orders/{{ $fromAI('order_id', 'The order ID, for example SA-1001', 'string') }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "83e1fcc0-d537-4022-934e-3c7eda611c55",
+      "name": "get_order",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        160,
+        608
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "mlJOgNxiSs7GF8dF",
+          "name": "ShopAnywhere agent key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Lists a customer's orders, found by their email. Use it when the customer gives their email but not their order ID.",
+        "url": "=https://agentdemo.pythonanywhere.com/api/customers/{{ $fromAI('email', 'The customer email address', 'string') }}/orders",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "f86cb785-a8f3-4a9f-8318-10fe46317ad8",
+      "name": "get_customer_orders",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        368,
+        608
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "mlJOgNxiSs7GF8dF",
+          "name": "ShopAnywhere agent key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Gets a support ticket by its ID, for example T-2001.",
+        "url": "=https://agentdemo.pythonanywhere.com/api/tickets/{{ $fromAI('ticket_id', 'The ticket ID, for example T-2001', 'string') }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "5c5713e9-8458-4a9e-b617-1cfd0097cd24",
+      "name": "get_ticket",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        608
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "mlJOgNxiSs7GF8dF",
+          "name": "ShopAnywhere agent key"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "get_order": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_customer_orders": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_ticket": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "a4k512kEyEpeFKdM",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "0397cc9f-08e2-45a0-9ea5-348340f891ce",
+  "meta": {
+    "instanceId": "9947a4cdb5769dfe32296100cf92992558dede0617901094db072017de7806bb"
+  },
+  "nodeGroups": [],
+  "id": "Fk4mOGi0tUVpjpeD",
+  "tags": []
+}
