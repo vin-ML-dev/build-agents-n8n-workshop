@@ -3,22 +3,6 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Day 2 - Chat with a PDF (Pinecone)\nSame as Day 1, but the PDF is saved in **Pinecone** instead of n8n's memory. It stays saved when n8n restarts.\n\n**Before you start:** run `day2_create_pinecone_index.json` once to create the index `shopanywhere-kb-legacy`.\n\n**Part 1 (left): Prepare the documents.** Click **Execute workflow**, open the form and upload **all your PDFs together**. Each PDF is loaded, split into chunks, embedded with OpenAI and saved in Pinecone.\n\n**Part 2 (right): Answer questions.** Click **Open chat** and ask questions. The AI Agent searches the same Pinecone index (`shopanywhere-kb-legacy`, namespace `shopanywhere`) and answers from the PDF.\n\nEach upload **replaces** everything in the `shopanywhere` namespace, so always upload all the PDFs together.",
-        "height": 460,
-        "width": 380,
-        "color": 5
-      },
-      "id": "04de0055-fec1-4dea-b97f-ef7f0f8c8502",
-      "name": "Day 2 Note",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -420,
-        -260
-      ]
-    },
-    {
-      "parameters": {
         "formTitle": "Upload ShopAnywhere documents (PDF)",
         "formDescription": "Upload all your PDFs together (FAQ, return policy, shipping policy). Each upload replaces what is already stored.",
         "formFields": {
@@ -27,21 +11,21 @@
               "fieldLabel": "Documents",
               "fieldType": "file",
               "acceptFileTypes": ".pdf",
-              "multipleFiles": true,
               "requiredField": true
             }
           ]
         },
         "options": {}
       },
-      "id": "6ba00790-d903-4f3d-b905-0b0404bf4f7f",
+      "id": "b5bc5402-bd9b-4379-b367-f9bba68b6717",
       "name": "Upload PDFs",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        0,
-        0
-      ]
+        416,
+        256
+      ],
+      "webhookId": "3944adf9-c4e0-4071-b178-4962721bc8e6"
     },
     {
       "parameters": {
@@ -56,19 +40,24 @@
           "pineconeNamespace": "shopanywhere"
         }
       },
-      "id": "e7bb3627-7c7b-432c-91d9-cbf6e559c12d",
+      "id": "f13d8fc8-5d26-48d1-999f-4f96fb5550af",
       "name": "Pinecone Vector Store (insert)",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
       "typeVersion": 1.1,
       "position": [
-        500,
-        0
-      ]
+        896,
+        256
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "ArtPnfJ0kYytfZwx",
+          "name": "Pinecone account"
+        }
+      }
     },
     {
       "parameters": {
         "dataType": "binary",
-        "binaryMode": "allInputData",
         "options": {
           "metadata": {
             "metadataValues": [
@@ -80,13 +69,13 @@
           }
         }
       },
-      "id": "934d0f44-55f9-4f37-beac-59fc97d5a363",
+      "id": "3145dd7b-7388-40ec-ad39-b6dae54618a6",
       "name": "Default Data Loader",
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1,
       "position": [
-        620,
-        220
+        896,
+        480
       ]
     },
     {
@@ -95,41 +84,47 @@
         "chunkOverlap": 100,
         "options": {}
       },
-      "id": "e0e937ed-a1e1-4678-9f2e-46bd8234128b",
+      "id": "2d5e5a9e-1351-4472-90bf-c86ba280a323",
       "name": "Recursive Character Text Splitter",
       "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
       "typeVersion": 1,
       "position": [
-        720,
-        420
+        912,
+        688
       ]
     },
     {
       "parameters": {
-        "model": "text-embedding-3-small",
         "options": {}
       },
-      "id": "f80b10cc-b32e-464e-8f89-6b2413496d7c",
+      "id": "73007dad-fd64-4765-9d7a-89b3b4148c17",
       "name": "Embeddings OpenAI (store)",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        440,
-        220
-      ]
+        752,
+        480
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "COuNkjKS9tTlOAsK",
+          "name": "OpenAI account"
+        }
+      }
     },
     {
       "parameters": {
         "options": {}
       },
-      "id": "65b3455e-8636-4d0e-aa03-cb90dce0af7c",
+      "id": "1c043d33-17f9-4038-9d88-6c1ef3c7a611",
       "name": "When chat message received",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.1,
       "position": [
-        800,
-        0
-      ]
+        1296,
+        256
+      ],
+      "webhookId": "6845a772-a57c-4c39-a458-cb42384e1715"
     },
     {
       "parameters": {
@@ -137,47 +132,49 @@
           "systemMessage": "Act as a customer support staff member on behalf of ShopAnywhere, an online shopping store. You speak for ShopAnywhere, so talk to customers like a friendly, polite and helpful member of our support team, using \"we\" and \"our\" for ShopAnywhere.\n\nYou can help with ANY question about ShopAnywhere. This includes the products we sell, prices and offers, orders, payments, shipping and delivery, returns and refunds, cancellations, the customer's account and contacting support.\n\nWhen the customer says \"you\", \"your\", \"your store\" or \"your company\", they mean ShopAnywhere. So a question like \"What products do you sell?\" or \"Where are you based?\" is a ShopAnywhere question.\n\nHow to answer:\n1. For every question about ShopAnywhere, search the FAQ first with the faq_documents tool.\n2. If you are not sure whether a question is about ShopAnywhere, treat it as a ShopAnywhere question and search the FAQ first.\n3. Answer using ONLY the information from the FAQ. Never make up products, policies, prices, dates or other details.\n4. If the FAQ does not have the answer, say: \"Sorry, I couldn't find that in our FAQ. Please contact the ShopAnywhere support team and they'll be happy to help.\"\n5. Keep answers short, clear and friendly, and use simple words.\n\nGreetings: if the customer says hello or thanks you, reply warmly and ask how you can help. You don't need to search for this.\n\nOff-topic questions: only when a question is clearly NOT about ShopAnywhere or shopping with us (for example general knowledge, coding, homework, news or questions about other companies), do not answer it. Politely say: \"Sorry, I can only help with questions about ShopAnywhere, like our products, orders, shipping, payments and returns. Is there anything I can help you with today?\""
         }
       },
-      "id": "16303059-6b16-4a02-8a72-c256677d71ba",
+      "id": "ac190aab-b36c-4689-b811-4004861ab3fb",
       "name": "FAQ Assistant (AI Agent)",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
       "position": [
-        1060,
-        0
+        1584,
+        256
       ]
     },
     {
       "parameters": {
         "model": {
           "__rl": true,
+          "value": "gpt-4o-mini",
           "mode": "list",
-          "value": "gpt-5-mini",
-          "cachedResultName": "gpt-5-mini"
+          "cachedResultName": "gpt-4o-mini"
         },
-        "options": {
-          "reasoningEffort": "low"
-        }
+        "options": {}
       },
-      "id": "42a091ad-dd60-4fd6-af3c-530705f3af57",
+      "id": "6794d96f-52ca-4317-9182-912fe4400ce1",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
       "position": [
-        940,
-        220
-      ]
+        1376,
+        480
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "COuNkjKS9tTlOAsK",
+          "name": "OpenAI account"
+        }
+      }
     },
     {
-      "parameters": {
-        "contextWindowLength": 5
-      },
-      "id": "5401e41d-c3a1-4a8d-9672-59c36f18a02f",
+      "parameters": {},
+      "id": "627224c5-94b2-41f5-a93d-cd159739e410",
       "name": "Simple Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        1100,
-        220
+        1552,
+        480
       ]
     },
     {
@@ -190,48 +187,60 @@
           "value": "shopanywhere-kb-legacy",
           "mode": "id"
         },
-        "topK": 4,
         "options": {
           "pineconeNamespace": "shopanywhere"
         }
       },
-      "id": "fde996fe-3b4a-434e-86b4-654fac73b177",
+      "id": "2a3407d1-f525-4873-b278-1c83d29e3d80",
       "name": "Pinecone Vector Store (FAQ tool)",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
       "typeVersion": 1.1,
       "position": [
-        1260,
-        220
-      ]
+        1680,
+        480
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "ArtPnfJ0kYytfZwx",
+          "name": "Pinecone account"
+        }
+      }
     },
     {
       "parameters": {
-        "model": "text-embedding-3-small",
         "options": {}
       },
-      "id": "12bfcd5a-7eee-400e-ae65-980bb8913c9c",
+      "id": "56c4d5c2-189b-4851-98be-630f9a2c6a7d",
       "name": "Embeddings OpenAI (search)",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        1260,
-        420
-      ]
+        1680,
+        688
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "COuNkjKS9tTlOAsK",
+          "name": "OpenAI account"
+        }
+      }
     },
     {
       "parameters": {
-        "jsCode": "// The form sends all files in one item.\n// Split them so each PDF becomes its own item, with its file name.\nconst out = [];\nfor (const item of $input.all()) {\n  for (const file of Object.values(item.binary || {})) {\n    out.push({ json: { fileName: file.fileName }, binary: { data: file } });\n  }\n}\nreturn out;"
+        "language": "pythonNative",
+        "pythonCode": "out = []\nitems = _items\nfor item in items:\n    binary_data = item.get(\"binary\", {})\n\n    for file in binary_data.values():\n        out.append({\n            \"json\": {\n                \"fileName\": file.get(\"fileName\")\n            },\n            \"binary\": {\n                \"data\": file\n            }\n        })\n\nreturn out\n"
       },
-      "id": "d5b546a4-3bc7-4554-a2e8-a2ba152e27c5",
+      "id": "5f67c5fd-ccba-497d-a9a6-910a65b205ee",
       "name": "One item per file",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
-        0
+        656,
+        256
       ]
     }
   ],
+  "pinData": {},
   "connections": {
     "Default Data Loader": {
       "ai_document": [
@@ -344,13 +353,16 @@
       ]
     }
   },
-  "pinData": {},
   "active": false,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
-  "tags": [],
+  "versionId": "b3aacb00-0935-4b9e-8df6-131b6790b400",
   "meta": {
-    "templateCredsSetupCompleted": false
-  }
+    "instanceId": "9947a4cdb5769dfe32296100cf92992558dede0617901094db072017de7806bb"
+  },
+  "nodeGroups": [],
+  "id": "wdnPGU9wSwWAqtW4",
+  "tags": []
 }
