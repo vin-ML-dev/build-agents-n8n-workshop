@@ -113,9 +113,82 @@ What happens inside 4.2:
 2. The **Who approves?** Switch sends refunds and returns to Gmail, and the other two to Slack.
 3. The person gets Approve and Decline buttons. The workflow waits here.
 4. If they approve, the **Which action?** Switch calls the right backend endpoint and the change is made. If they decline, nothing changes.
-5. The result goes back to the agent. Only now does the agent draft its reply, from the result, and send it to the customer.
+5. The result (`approved` and `result`) goes back to 4.3. The **Format reply** step then drafts a short reply from it, and it's sent to the customer.
+
+Why Format reply and not the agent? While 4.2 waits for the person, the agent's run is paused. When it resumes, n8n passes the tool's result straight on, without the agent writing a new reply. So Format reply has two jobs: tidy up the agent's normal replies, and draft the reply after an approval.
 
 So the order is always: read the data → ask for approval → make the change (if approved) → draft the reply → send it.
+
+### The complete flow, step by step
+
+![Approval flow](images/approval_flow.png)
+
+Purple is 4.3 (the agent), orange is 4.2 (approval), green is a change in the backend, red is no change.
+
+**Example 1: refund, approved on Gmail**
+
+Customer: "I want a refund for SA-1020"
+
+```
+Customer message
+  → Support Agent (4.3)           reads SA-1020 with get_order: paid, delivered
+  → request_approval              action = refund, order = SA-1020
+  → 4.2 starts
+      → Tell customer to wait     "This needs a quick check by our team..."
+      → Who approves?             refund → Gmail
+      → Ask manager (Gmail)       email with Approve / Decline, the workflow waits
+
+  Manager clicks Approve:
+      → Approved? → yes
+      → Which action? → refund
+      → Create refund             backend creates refund RF-4013
+      → Approved result           approved: true, result: "Refund RF-4013 of Rs. 1,899 has been approved..."
+
+  Manager clicks Decline:
+      → Approved? → no
+      → Declined result           approved: false, the backend is not called
+
+  → back in 4.3
+  → Format reply                  writes the message from approved + result
+  → Save ticket → Reply on Telegram
+```
+
+Approved: "Good news! Your refund RF-4013 of Rs. 1,899 has been approved..."
+Declined: "Sorry, our team couldn't approve this request. Nothing has been changed."
+
+**Example 2: cancel order, approved on Slack**
+
+Customer: "Please cancel SA-1003"
+
+```
+Customer message
+  → Support Agent (4.3)           reads SA-1003 with get_order: Processing
+  → request_approval              action = cancel_order, order = SA-1003
+  → 4.2 starts
+      → Tell customer to wait
+      → Who approves?             cancel_order → Slack
+      → Ask support team (Slack)  message with Approve / Decline, the workflow waits
+
+  Team clicks Approve:
+      → Approved? → yes
+      → Which action? → cancel_order
+      → Cancel order              backend cancels SA-1003 and creates a refund (it was paid)
+      → Approved result           approved: true, result: "Order SA-1003 has been cancelled..."
+
+  Team clicks Decline:
+      → Approved? → no
+      → Declined result           approved: false, the order stays as it is
+
+  → back in 4.3
+  → Format reply → Save ticket → Reply on Telegram
+```
+
+What to remember:
+- The agent only **reads** (get_order) and **asks** (request_approval). It has no tool that changes data.
+- Only 4.2 changes the backend, and only after someone clicks Approve.
+- Refunds and returns go to Gmail, cancellations and payment problems go to Slack.
+- If the person declines, the backend is never called.
+- Either way, 4.2 sends back `approved` and `result`, and Format reply writes the message.
 
 ### Send and Wait
 
@@ -176,11 +249,15 @@ With the agent key, n8n can read data, and make the four changes only when workf
 Things will fail sometimes - OpenAI is busy, the backend is slow, the internet drops. We handle it in a few ways:
 
 - **Retry On Fail** - the node tries again, 3 times, 2 seconds apart. Most errors only last a moment. It's on for the OpenAI models in 4.3 and the backend nodes in 4.2.
-- **Fallback reply** - if the agent still fails, the customer gets "Sorry, something went wrong..." instead of nothing. This works through the agent's On Error setting: Continue (using error output).
+- **Fallback reply** - if the agent still fails, the customer gets "Sorry, something went wrong..." instead of nothing. This works through the agent's On Error setting: Continue (using error output). The same error output also goes to **Tell team agent failed (Slack)**, so the team sees the error message.
 - **Error alert** - workflow 4.4 starts with an Error Trigger and posts the details in Slack, so someone can fix it.
 - **Never Error** - when the backend says no (for example "order not found"), that's not a real error. With Never Error on, the HTTP node passes the backend's message to the agent, and the agent explains it to the customer.
 
-Note about alerts: they only come when a workflow really fails. If the fallback reply handled the error, n8n doesn't count it as failed, so no alert. And alerts only work for real executions of an active workflow, not when you click Execute workflow yourself.
+So there are two kinds of Slack alerts:
+- Agent failed, but the fallback handled it - 4.3 posts it itself (Tell team agent failed). The run still counts as successful.
+- The workflow really failed - 4.4 posts it (Error Trigger).
+
+4.4 only works for real executions of an active workflow, not when you click Execute workflow yourself.
 
 ---
 
@@ -207,7 +284,7 @@ Open the backend address in your browser. You should see `"status": "running"`.
 3. Save. Don't activate it, the agent runs it.
 
 ### Step 4: Error alerts (4.4)
-Import `day4_4_error_alerts.json`, select your Slack credential and channel, and save.
+Import `day4_4_error_alerts.json`, select your Slack credential and channel, save and **Publish** it. Publishing doesn't make it run on its own - it still only runs when 4.3 fails. (In newer n8n, the Error Workflow list only shows published workflows.)
 
 ### Step 5: Support Agent v2 (4.3)
 1. Import `day4_3_support_agent_v2.json`.
@@ -246,6 +323,6 @@ After the refund, ask "What's the status of SA-1001?" - you'll see the refund in
 
 ### Step 7: Test error handling
 
-Fallback reply: in 4.3, change the OpenAI Chat Model's model to `wrong-model`, save, and send a message. After the retries you'll get the fallback reply, and no alert (because it was handled). Put the model back.
+Fallback reply: in 4.3, change the OpenAI Chat Model's model to `wrong-model`, save, and send a message. After the retries you'll get the fallback reply, and a Slack message from Tell team agent failed with the error. Put the model back.
 
 Error alert: in 4.3, change the table in Save ticket (Postgres) to `wrong_table`, save, and send a message. This time the workflow fails and you get an alert in Slack. Put the table back.
