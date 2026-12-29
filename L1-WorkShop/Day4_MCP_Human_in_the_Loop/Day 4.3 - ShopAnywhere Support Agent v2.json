@@ -5,15 +5,15 @@
       "parameters": {
         "options": {}
       },
-      "id": "4d779df1-c8e5-44f8-8187-a25dd9c93f33",
+      "id": "4d371b29-31c2-4e5d-95db-a30e5dbe9707",
       "name": "When chat message received",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.1,
       "position": [
-        720,
-        288
+        0,
+        144
       ],
-      "webhookId": "3c6563e6-d9a2-4827-91ea-06c1448b4685"
+      "webhookId": "fa4fd369-e1fa-4e04-8003-d1058efb8a7b"
     },
     {
       "parameters": {
@@ -22,15 +22,15 @@
         ],
         "additionalFields": {}
       },
-      "id": "63e98700-de9a-4b86-ab3a-3c34171ac22e",
+      "id": "84ea93d5-49b3-4144-82b0-a84f80af6120",
       "name": "Telegram Trigger",
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.2,
       "position": [
-        720,
-        528
+        0,
+        384
       ],
-      "webhookId": "d7d1317a-a438-4e0f-bab3-4c0adf055446",
+      "webhookId": "eeda89cb-ded8-4975-93e6-a005884d7ca3",
       "credentials": {
         "telegramApi": {
           "id": "EajmgsLCDG6Naiyq",
@@ -70,13 +70,13 @@
         },
         "options": {}
       },
-      "id": "91d56d3e-bd30-4345-920c-df1a6d2432e3",
+      "id": "93eb14bf-8420-43cb-8e57-68176b99e065",
       "name": "Customer message",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        960,
-        400
+        240,
+        256
       ]
     },
     {
@@ -87,13 +87,13 @@
           "systemMessage": "You are a ShopAnywhere customer support agent (an online store). Speak for the company using \"we\" and \"our\". Be friendly, short and clear. Use earlier messages so follow-ups make sense.\n\nTools:\n- faq_documents: our FAQ and policies. You MUST call it before answering any general question about ShopAnywhere (services, payments, shipping, returns, accounts, support). Answer only from what it returns, and end with \"Sources: <file names used>\". Never say we don't offer something unless it says so.\n- get_order, get_customer_orders, get_ticket: live order and ticket data. Share only what they return. Order IDs look like SA-1001, ticket IDs like T-2001. If you need an order ID, ask for it or for the customer's email. If found = false, ask the customer to check the ID.\n- request_approval: the only way to change anything. Never change, approve or promise anything yourself. Never say something is approved unless request_approval returned approved = true.\n\nChanges: first check the order with get_order, then call request_approval with action = refund, return, payment_problem or cancel_order, and a one-sentence reason. Don't refuse a change yourself, except in these cases:\n- return: if can_return is false, explain return_info. If it is true, the return is allowed but still needs request_approval.\n- cancel_order: only Delivered, Cancelled or Payment failed orders can't be cancelled. Processing, Shipped and Out for delivery orders can (Processing means not shipped yet).\nAfter request_approval returns approved and result, tell the customer the outcome using the details in result.\n\nDO NOT invent or make up anything (orders, dates, amounts, policies, services). If the tools don't give you the answer, say: \"Sorry, I couldn't find that. Please contact the ShopAnywhere support team.\"\nFor greetings, reply warmly. For questions clearly not about ShopAnywhere, say: \"Sorry, I can only help with ShopAnywhere questions, like orders, shipping, payments and returns.\""
         }
       },
-      "id": "57f6a2b7-4b7d-4578-9038-be5c5b49d1b8",
+      "id": "199f41b8-f404-428a-ab23-83e854a2c0cc",
       "name": "Support Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
       "position": [
-        1200,
-        400
+        480,
+        256
       ],
       "onError": "continueErrorOutput"
     },
@@ -101,20 +101,21 @@
       "parameters": {
         "model": {
           "__rl": true,
-          "value": "gpt-4o-xyz",
-          "mode": "id"
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
         },
         "options": {
           "temperature": 0.2
         }
       },
-      "id": "cdc83043-9e93-4065-af61-2484e0dfec10",
+      "id": "ddc952d8-15a3-4e5b-97fc-c638ba17a7fe",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
       "position": [
-        976,
-        640
+        256,
+        496
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -132,13 +133,13 @@
         "sessionKey": "={{ $('Customer message').item.json.sessionId }}",
         "contextWindowLength": 10
       },
-      "id": "93e3c053-ad44-4de2-8141-ff4c5903bd1e",
+      "id": "c701d472-e3ca-42de-8450-7886980a09d2",
       "name": "Postgres Chat Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "typeVersion": 1.3,
       "position": [
-        1152,
-        640
+        432,
+        496
       ],
       "credentials": {
         "postgres": {
@@ -161,13 +162,13 @@
           "pineconeNamespace": "shopanywhere"
         }
       },
-      "id": "420a36da-a7e9-4f82-9158-115d3b74ddff",
+      "id": "78b99985-55f8-4eb0-89df-a7f95ed7bad4",
       "name": "Pinecone Vector Store (knowledge base)",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
       "typeVersion": 1.1,
       "position": [
-        1280,
-        656
+        560,
+        512
       ],
       "credentials": {
         "pineconeApi": {
@@ -180,13 +181,13 @@
       "parameters": {
         "options": {}
       },
-      "id": "894a64aa-cd40-4a1f-9e3a-a5a3cb78e968",
+      "id": "5264e86f-0f47-4856-8fe3-7ccb6c9b30b9",
       "name": "Embeddings OpenAI",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        1280,
-        848
+        560,
+        704
       ],
       "credentials": {
         "openAiApi": {
@@ -201,13 +202,13 @@
         "text": "=Turn the information below into JSON for the customer reply.\n\n- If there is an agent reply, use it as the \"answer\", without the \"Sources:\" line. Keep the wording. Put the file names from the \"Sources:\" line in \"sources\" (empty list if none).\n- If the agent reply is empty but there is a team decision, write a short, friendly \"answer\" that tells the customer the outcome, using the details in the result exactly. Use an empty list for \"sources\".\n- If both are empty, the answer is: \"Sorry, something went wrong on our side. Please try again in a few minutes.\"\n\nAgent reply:\n{{ $json.output ?? '' }}\n\nTeam decision (only after an approval):\napproved: {{ $json.approved ?? '' }}\nresult: {{ $json.result ?? '' }}",
         "hasOutputParser": true
       },
-      "id": "8709de38-2371-482b-891d-d3718770af47",
+      "id": "e55fffd6-c9fc-4eed-8800-5d61ce820a7f",
       "name": "Format reply (Basic LLM Chain)",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.5,
       "position": [
-        1936,
-        400
+        1216,
+        256
       ]
     },
     {
@@ -220,13 +221,13 @@
         },
         "options": {}
       },
-      "id": "02bf1fc3-de2f-4ef7-aeef-b5f28f4261ce",
+      "id": "a7f1ae05-2eaf-4fd4-8a9f-489c996df7f6",
       "name": "OpenAI Chat Model (helpers)",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
       "position": [
-        1936,
-        848
+        1216,
+        704
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -242,13 +243,13 @@
       "parameters": {
         "jsonSchemaExample": "{\n  \"answer\": \"You can return most items within 30 days of delivery.\",\n  \"sources\": [\"shopanywhere_faq.pdf\"]\n}"
       },
-      "id": "7d81ece7-e990-4a76-8485-49fb81327c6c",
+      "id": "0423dd5d-19c5-40b6-9f35-803437742dda",
       "name": "Structured Output Parser",
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.2,
       "position": [
-        2080,
-        592
+        1360,
+        448
       ]
     },
     {
@@ -287,13 +288,13 @@
           "includeConfidenceScores": true
         }
       },
-      "id": "de3d1cc2-858e-4542-b291-cb071fbfe215",
+      "id": "daa5516e-d1eb-49c0-b9c5-63328555650e",
       "name": "Classify category (Text Classifier)",
       "type": "@n8n/n8n-nodes-langchain.textClassifier",
       "typeVersion": 1.1,
       "position": [
-        2320,
-        384
+        1600,
+        240
       ]
     },
     {
@@ -340,13 +341,13 @@
         },
         "options": {}
       },
-      "id": "968586ef-466c-447d-8fad-f796c786f5e6",
+      "id": "9b750040-0b29-46e7-ab11-22201e5a36c1",
       "name": "Build ticket",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2672,
-        480
+        1952,
+        336
       ]
     },
     {
@@ -359,23 +360,102 @@
         "table": {
           "__rl": true,
           "value": "support_tickets",
-          "mode": "name"
+          "mode": "list",
+          "cachedResultName": "support_tickets"
         },
         "columns": {
           "mappingMode": "autoMapInputData",
           "value": {},
-          "matchingColumns": [],
-          "schema": []
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_message",
+              "displayName": "customer_message",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "answer",
+              "displayName": "answer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sources",
+              "displayName": "sources",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
         "options": {}
       },
-      "id": "4ba18ba5-d331-4b23-a6f9-f610e1e8300f",
+      "id": "facfe54d-fe48-408e-95c2-afdf069d7158",
       "name": "Save ticket (Postgres)",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        2880,
-        464
+        2160,
+        320
       ],
       "credentials": {
         "postgres": {
@@ -408,13 +488,13 @@
         },
         "options": {}
       },
-      "id": "2659a14d-cae3-41b1-9449-0933403e9299",
+      "id": "89342f76-4a53-44f9-a8f7-bec999416a09",
       "name": "Which channel?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3344,
-        368
+        2624,
+        224
       ]
     },
     {
@@ -425,15 +505,15 @@
           "appendAttribution": false
         }
       },
-      "id": "d7dc8fea-42eb-4094-ae2b-f9f031d7d952",
+      "id": "3416b4ef-14e2-4665-a6b1-3d7f1040fa24",
       "name": "Reply on Telegram",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        3536,
-        288
+        2816,
+        144
       ],
-      "webhookId": "cb78a18b-1655-4026-870a-6c7fa65f5edf",
+      "webhookId": "c86a7b60-c175-47ca-9c33-d20ce75d5efa",
       "credentials": {
         "telegramApi": {
           "id": "EajmgsLCDG6Naiyq",
@@ -455,13 +535,13 @@
         },
         "options": {}
       },
-      "id": "ca1c6551-24d6-42dc-a688-9deb3e215c28",
+      "id": "c1eb4034-5287-4d6f-8e49-f69fa4ac93ba",
       "name": "Reply in website chat",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        3536,
-        528
+        2816,
+        384
       ]
     },
     {
@@ -469,13 +549,13 @@
         "endpointUrl": "https://vin-agentic-ai.app.n8n.cloud/mcp/shopanywhere-tools",
         "options": {}
       },
-      "id": "fe8387cc-dd92-440a-bd50-79a37e11b303",
+      "id": "2acf75ce-1cd6-4bc5-ac26-3cf2f75801ea",
       "name": "ShopAnywhere tools (MCP Client)",
       "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
       "typeVersion": 1.2,
       "position": [
-        1552,
-        640
+        832,
+        496
       ]
     },
     {
@@ -483,9 +563,9 @@
         "description": "The only way to change anything in our system. Asks a team member to approve a refund, return, payment fix or order cancellation, waits for their decision, and makes the change only if they approve. Returns approved (true/false) and result.",
         "workflowId": {
           "__rl": true,
-          "value": "BM987RF43ylMZ7dC",
+          "value": "uLFftt95666IM1TM",
           "mode": "list",
-          "cachedResultUrl": "/workflow/BM987RF43ylMZ7dC",
+          "cachedResultUrl": "/workflow/uLFftt95666IM1TM",
           "cachedResultName": "Day 4.2 - Human approval (sub-workflow)"
         },
         "workflowInputs": {
@@ -569,13 +649,13 @@
           "convertFieldsToString": false
         }
       },
-      "id": "f1ae5fc3-f02a-44c3-899e-8f2e883946bd",
+      "id": "7b52ed5d-138f-4b34-89b2-9da82ab5d814",
       "name": "request_approval",
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        1712,
-        640
+        992,
+        496
       ]
     },
     {
@@ -592,13 +672,13 @@
         },
         "options": {}
       },
-      "id": "614f6015-0599-4db6-8896-f99873b579bc",
+      "id": "ea2a9891-7fd8-4604-af35-909f95c99131",
       "name": "Final reply",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        3120,
-        464
+        2400,
+        320
       ]
     },
     {
@@ -615,13 +695,13 @@
         },
         "options": {}
       },
-      "id": "e8e5174a-7b75-4e91-a160-9dee077de095",
+      "id": "0b619d83-6fba-4a15-8649-ee44e0d345c9",
       "name": "Fallback reply",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1808,
-        144
+        1088,
+        0
       ]
     }
   ],
@@ -898,7 +978,7 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
@@ -907,11 +987,11 @@
     "callerPolicy": "workflowsFromSameOwner",
     "availableInMCP": false
   },
-  "versionId": "52cf1fcf-a796-4b17-ac17-42b24e5c85aa",
+  "versionId": "67d1d362-8b73-48c7-b36f-9b9a554b5a0d",
   "meta": {
     "instanceId": "9947a4cdb5769dfe32296100cf92992558dede0617901094db072017de7806bb"
   },
   "nodeGroups": [],
-  "id": "zIxzJkO9moJOaMaw",
+  "id": "hNxZL22qPDoKHxA6",
   "tags": []
 }

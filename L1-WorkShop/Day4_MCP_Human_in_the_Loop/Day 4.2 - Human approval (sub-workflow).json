@@ -29,13 +29,13 @@
           ]
         }
       },
-      "id": "99f75865-e828-482b-b9fb-a490b57cd74a",
+      "id": "05a33d36-1d06-42bc-b82a-29e214884537",
       "name": "When called by the agent",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        560,
-        464
+        0,
+        384
       ]
     },
     {
@@ -62,13 +62,13 @@
         },
         "options": {}
       },
-      "id": "a70316f0-0886-4898-b7ce-119710e81489",
+      "id": "fe3c91eb-94cd-492f-94f4-e4e7bd486513",
       "name": "From Telegram?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        784,
-        464
+        224,
+        384
       ]
     },
     {
@@ -79,15 +79,15 @@
           "appendAttribution": false
         }
       },
-      "id": "664436eb-46a0-4ee4-be9e-68ff22d599c0",
+      "id": "00960d6b-5120-4a7c-8ad5-f7f23907aaee",
       "name": "Tell customer to wait",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1008,
-        304
+        448,
+        224
       ],
-      "webhookId": "b37fc642-8890-4731-9696-449f3db928c6",
+      "webhookId": "07491549-66c8-4f4f-a84b-b55d5a180edc",
       "credentials": {
         "telegramApi": {
           "id": "EajmgsLCDG6Naiyq",
@@ -172,13 +172,13 @@
           "renameFallbackOutput": "Unknown action"
         }
       },
-      "id": "893c38fa-6254-4da4-8f8f-aab6b05e398e",
+      "id": "5a009ee0-3370-412e-9e17-f24b76a08fb4",
       "name": "Who approves?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        1216,
-        464
+        656,
+        384
       ]
     },
     {
@@ -201,19 +201,19 @@
         },
         "options": {}
       },
-      "id": "cbfeaf75-0a00-4367-ac99-51b3653201da",
+      "id": "3229a673-aa48-424a-87b4-a8ffb34c1cdb",
       "name": "Unknown action",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1456,
-        816
+        896,
+        736
       ]
     },
     {
       "parameters": {
         "operation": "sendAndWait",
-        "sendTo": "vin1989eet@gmail.com",
+        "sendTo": "vinitducat@gmail.com",
         "subject": "=Approval needed: {{ $('When called by the agent').item.json.action }} for {{ $('When called by the agent').item.json.order_id }}",
         "message": "=Action: {{ $('When called by the agent').item.json.action }}\nOrder: {{ $('When called by the agent').item.json.order_id }}\nWhy: {{ $('When called by the agent').item.json.reason }}\nCustomer said: {{ $('When called by the agent').item.json.customer_message }}\nConversation: {{ $('When called by the agent').item.json.session_id }}\n\nPlease approve or decline.",
         "approvalOptions": {
@@ -221,17 +221,24 @@
             "approvalType": "double"
           }
         },
-        "options": {}
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 2,
+              "resumeUnit": "minutes"
+            }
+          }
+        }
       },
-      "id": "68c69fad-e993-4da3-b651-e2ea6e439c29",
+      "id": "91ba6340-8ebc-4a9b-b089-b301ab4bd05f",
       "name": "Ask manager (Gmail)",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        1456,
-        320
+        896,
+        240
       ],
-      "webhookId": "b50f195c-2a0b-4e33-8dc9-efcc2201e57a",
+      "webhookId": "5876fedb-1de3-4487-8a24-7650625ac421",
       "credentials": {
         "gmailOAuth2": {
           "id": "SDFccN6F2imlFp1O",
@@ -256,17 +263,23 @@
             "approvalType": "double"
           }
         },
-        "options": {}
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 2
+            }
+          }
+        }
       },
-      "id": "ae138136-4b84-4ba2-a667-93bfcaae6ea0",
+      "id": "969d6800-d045-48a3-9960-f57f721da3d4",
       "name": "Ask support team (Slack)",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1456,
-        608
+        896,
+        528
       ],
-      "webhookId": "9cc72f6a-8acf-401e-abed-ae90c530467d",
+      "webhookId": "0d05d1a2-0237-49ff-9f8a-279c7ff77f34",
       "credentials": {
         "slackOAuth2Api": {
           "id": "8WO1WHQNC92kxBtK",
@@ -299,13 +312,13 @@
         },
         "options": {}
       },
-      "id": "cac563f3-c9a8-4c0a-be08-2905fe43e950",
+      "id": "1fcc6b5a-2ff2-41d1-9a26-9a887a38a42a",
       "name": "Approved?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1696,
-        464
+        1376,
+        384
       ]
     },
     {
@@ -412,13 +425,13 @@
         },
         "options": {}
       },
-      "id": "2ededb10-4902-450e-abed-b3ab5e1c1ae2",
+      "id": "25b12f5f-ae38-4787-b242-4f60dc04c0ae",
       "name": "Which action?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        1920,
-        320
+        1600,
+        240
       ]
     },
     {
@@ -453,13 +466,13 @@
           }
         }
       },
-      "id": "5d023ff0-382b-45f3-83e6-7abc097ef3f9",
+      "id": "647e498b-0e93-4182-ad56-1588cbccd738",
       "name": "Create refund",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2160,
-        80
+        1840,
+        0
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -503,13 +516,13 @@
           }
         }
       },
-      "id": "b66a3443-6b62-4488-8ce6-5c28ee835aa8",
+      "id": "6632ad75-98a9-447e-8a11-6fa3ad513449",
       "name": "Create return",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2160,
-        240
+        1840,
+        160
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -545,13 +558,13 @@
           }
         }
       },
-      "id": "bb326ac5-e582-44d0-b402-476e95423e09",
+      "id": "9182ca1c-582c-48bb-83c7-d61ffa2d79da",
       "name": "Fix payment problem",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2160,
-        400
+        1840,
+        320
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -591,13 +604,13 @@
           }
         }
       },
-      "id": "48861f4c-f119-415b-bc94-75e98a4472c5",
+      "id": "e61c7596-361c-4dce-95ec-e8660200c39c",
       "name": "Cancel order",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2160,
-        560
+        1840,
+        480
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -629,13 +642,13 @@
         },
         "options": {}
       },
-      "id": "40c8812d-0eb7-4084-b849-8a7d96963cdb",
+      "id": "7c95cdc2-89bc-42ef-9a68-704b9dd9308d",
       "name": "Approved result",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2400,
-        320
+        2080,
+        240
       ]
     },
     {
@@ -658,13 +671,76 @@
         },
         "options": {}
       },
-      "id": "461d8856-e06b-4942-bcc6-254d11027a68",
+      "id": "603af948-ddef-4b42-9be0-06408fad9fbd",
       "name": "Declined result",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1920,
-        624
+        1600,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f1095c39-ab4a-4d53-8562-d6d7d3e7cf3c",
+              "leftValue": "={{ $json.data?.approved !== undefined }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0d51358f-2f61-4d16-a2a6-393556cfacf0",
+      "name": "Answered?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "546bcc46-40c2-493c-a921-59bad0c392bc",
+              "name": "approved",
+              "value": "={{ false }}",
+              "type": "boolean"
+            },
+            {
+              "id": "19c1db88-5df4-48e3-9b77-266da8d79fe2",
+              "name": "result",
+              "value": "Our team couldn't check this request in time. Nothing has been changed. Please contact the ShopAnywhere support team or try again later.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "99d77ac0-c477-47cb-b033-e8aea2a0f339",
+      "name": "No answer result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1376,
+        720
       ]
     }
   ],
@@ -739,7 +815,7 @@
       "main": [
         [
           {
-            "node": "Approved?",
+            "node": "Answered?",
             "type": "main",
             "index": 0
           }
@@ -750,7 +826,7 @@
       "main": [
         [
           {
-            "node": "Approved?",
+            "node": "Answered?",
             "type": "main",
             "index": 0
           }
@@ -850,9 +926,27 @@
           }
         ]
       ]
+    },
+    "Answered?": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No answer result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
@@ -861,12 +955,11 @@
     "callerPolicy": "workflowsFromSameOwner",
     "availableInMCP": false
   },
-  "versionId": "87037262-8c7f-41f1-8864-b4228eacf071",
+  "versionId": "b99364d4-2920-4333-a0a7-3cc4461a2743",
   "meta": {
-    "templateCredsSetupCompleted": true,
     "instanceId": "9947a4cdb5769dfe32296100cf92992558dede0617901094db072017de7806bb"
   },
   "nodeGroups": [],
-  "id": "BM987RF43ylMZ7dC",
+  "id": "uLFftt95666IM1TM",
   "tags": []
 }

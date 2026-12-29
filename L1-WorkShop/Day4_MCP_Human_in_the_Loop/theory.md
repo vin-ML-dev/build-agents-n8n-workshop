@@ -142,7 +142,7 @@ Customer message
       → Approved? → yes
       → Which action? → refund
       → Create refund             backend creates refund RF-4013
-      → Approved result           approved: true, result: "Refund RF-4013 of Rs. 1,899 has been approved..."
+      → Approved result           approved: true, result: "Refund RF-4013 of Rs. 2,799 has been approved..."
 
   Manager clicks Decline:
       → Approved? → no
@@ -153,7 +153,7 @@ Customer message
   → Save ticket → Reply on Telegram
 ```
 
-Approved: "Good news! Your refund RF-4013 of Rs. 1,899 has been approved..."
+Approved: "Good news! Your refund RF-4013 of Rs. 2,799 has been approved..."
 Declined: "Sorry, our team couldn't approve this request. Nothing has been changed."
 
 **Example 2: cancel order, approved on Slack**
@@ -195,6 +195,15 @@ What to remember:
 The Gmail and Slack nodes use the "Send and Wait" operation. They send a message with buttons, pause the workflow, and continue once the person clicks. The answer comes in `data.approved`. While it's waiting, you'll see the execution as Waiting in n8n.
 
 Test approvals on Telegram. The agent waits until the person decides, and Telegram is fine with that. The website chat can time out if the wait is long.
+
+### What if nobody clicks?
+
+Gmail and Slack wait at most **2 hours** (Options → Limit Wait Time). If nobody clicks by then, the workflow goes on without an answer:
+- **Answered?** (If) sees there's no answer and goes to **No answer result**
+- No answer result sends back `approved: false` and "Our team couldn't check this request in time. Nothing has been changed..."
+- The backend is not called, and the customer is told to contact support or try again later
+
+Without a limit, the workflow would wait forever, and the customer would never hear back.
 
 Also, the agent isn't the only safety check. The backend refuses any change that doesn't come with an approval, so even a mistake in the agent can't change data. And it has its own rules: for example, it won't create a return after the return window is over, even if someone clicks Approve by mistake.
 
@@ -249,56 +258,96 @@ With the agent key, n8n can read data, and make the four changes only when workf
 Things will fail sometimes - OpenAI is busy, the backend is slow, the internet drops. We handle it in a few ways:
 
 - **Retry On Fail** - the node tries again, 3 times, 2 seconds apart. Most errors only last a moment. It's on for the OpenAI models in 4.3 and the backend nodes in 4.2.
-- **Fallback reply** - if the agent still fails, the customer gets "Sorry, something went wrong..." instead of nothing. This works through the agent's On Error setting: Continue (using error output). The same error output also goes to **Tell team agent failed (Slack)**, so the team sees the error message.
+- **Fallback reply** - if the agent still fails, the customer gets "Sorry, something went wrong..." instead of nothing. This works through the agent's On Error setting: Continue (using error output).
 - **Error alert** - workflow 4.4 starts with an Error Trigger and posts the details in Slack, so someone can fix it.
 - **Never Error** - when the backend says no (for example "order not found"), that's not a real error. With Never Error on, the HTTP node passes the backend's message to the agent, and the agent explains it to the customer.
 
-So there are two kinds of Slack alerts:
-- Agent failed, but the fallback handled it - 4.3 posts it itself (Tell team agent failed). The run still counts as successful.
-- The workflow really failed - 4.4 posts it (Error Trigger).
+When the fallback handles an error, n8n counts the run as successful, so 4.4 doesn't send an alert. 4.4 only alerts when a run really fails.
 
-4.4 only works for real executions of an active workflow, not when you click Execute workflow yourself.
+### When 4.4 runs
+
+| Workflow | What fails | Why it isn't caught |
+|---|---|---|
+| 4.3 | Save ticket (Postgres): wrong table, wrong password, Supabase down | No error output on this node |
+| 4.3 | Format reply or Classify category: the helpers model fails 3 times | Only the agent has a fallback |
+| 4.3 | Reply on Telegram: wrong or expired Telegram credential | Nothing catches it |
+| 4.2 | Ask manager (Gmail) or Ask support team (Slack): expired login, wrong channel | Nothing catches it |
+| 4.2 | Create refund and the other backend nodes: the backend can't be reached after 3 tries | Never Error only handles answers like "not found", not "no connection" |
+| 4.1 | A tool can't reach the backend at all | Same as above |
+
+In each case, the run shows **Failed** in Executions. n8n then starts 4.4, which posts in Slack: the workflow name, the node that failed, the error and a link.
+
+Rule of thumb:
+- An error the workflow handles itself (the fallback reply, a "not found" from the backend) → no 4.4
+- An error that stops the workflow → 4.4
+
+To see it, test this:
+1. In 4.3, open Save ticket (Postgres) → Table → By name → `wrong_table`. Save and publish.
+2. Send any message on Telegram.
+3. You get a Slack message, "Workflow failed", from 4.4, and the customer gets no reply.
+4. Set the table back to `support_tickets`.
+
+This only works if 4.4 is published, and set as the Error Workflow in that workflow's settings. It also only runs for real messages (Telegram or the published chat), not when you click Execute workflow in the editor.
 
 ---
 
-## 9. Hands-on
+## 9. How to run Day 4
 
-Do it in this order.
+Your Day 3 setup (Pinecone, Supabase, Telegram bot) stays as it is. Do it in this order.
 
-### Step 1: Check the backend
-Open the backend address in your browser. You should see `"status": "running"`.
+### Step 1: Credentials
+- **Header Auth** for the backend: Name `X-API-Key`, Value: the agent key I shared
+- **Gmail** (OAuth2): in n8n, Create credential → Gmail OAuth2 → Sign in with Google → Allow
+- **Slack** (OAuth2): set up Slack first, see below
+
+**Slack account and channel**
+1. Go to slack.com → **Get started** → sign up with your email or Google account. Slack sends a code to your email, enter it.
+2. **Create a workspace**. Name it, for example `ShopAnywhere Support`. Skip inviting people.
+3. In the left sidebar, click **+ Add channels** → **Create a new channel**. Name it `support-escalations`, keep it public, click **Create**.
+4. In n8n: Create credential → **Slack OAuth2 API** → **Connect my account** → pick your workspace → **Allow**.
+5. Back in Slack, open `#support-escalations` and type `/invite @n8n`, so n8n can post in the channel.
+
+Approval messages from 4.2 and error alerts from 4.4 go to this channel.
 
 ### Step 2: MCP server (4.1)
 1. Import `day4_1_mcp_server.json`.
-2. Create a Header Auth credential. Name: `X-API-Key`. Value: the agent key I shared.
-3. In all 3 tools, replace `YOUR-BACKEND-ADDRESS` and select this credential.
-4. Activate the workflow. Open MCP Server Trigger and copy the Production URL.
+2. In all 3 tools (get_order, get_customer_orders, get_ticket), select the Header Auth credential.
+3. **Publish** it.
+4. Open MCP Server Trigger and copy the **Production URL**.
 
 ### Step 3: Human approval (4.2)
 1. Import `day4_2_human_approval.json`.
-2. Set these:
+2. Set:
    - Tell customer to wait - Telegram credential
-   - Ask manager (Gmail) - Gmail credential, and your email in To
-   - Ask support team (Slack) - Slack credential and your channel
-   - The 4 backend nodes - Header Auth credential, and replace `YOUR-BACKEND-ADDRESS`
-3. Save. Don't activate it, the agent runs it.
+   - Ask manager (Gmail) - Gmail credential, your email in To
+   - Ask support team (Slack) - Slack credential, your channel
+   - Create refund, Create return, Fix payment problem, Cancel order - Header Auth credential
+3. **Publish** it.
 
 ### Step 4: Error alerts (4.4)
-Import `day4_4_error_alerts.json`, select your Slack credential and channel, save and **Publish** it. Publishing doesn't make it run on its own - it still only runs when 4.3 fails. (In newer n8n, the Error Workflow list only shows published workflows.)
+1. Import `day4_4_error_alerts.json`.
+2. Send error alert (Slack) - Slack credential and channel.
+3. **Publish** it. It still only runs when another workflow fails. Newer n8n only lists published workflows as Error Workflow.
 
-### Step 5: Support Agent v2 (4.3)
+### Step 5: Support Agent (4.3)
 1. Import `day4_3_support_agent_v2.json`.
-2. Select the same credentials as Day 3: OpenAI, Pinecone, Postgres, Telegram.
-3. In ShopAnywhere tools (MCP Client), paste the Production URL in Endpoint.
-4. In request_approval, select "Day 4.2 - Human approval (sub-workflow)" and check all 7 inputs are still filled.
-5. Settings (⋯ at the top) → Error Workflow → "Day 4.4 - Error alerts".
-6. Deactivate your Day 3 workflow (only one workflow can use the bot), then save and activate 4.3.
+2. Credentials, same as Day 3: OpenAI (both chat models and Embeddings), Pinecone, Postgres (Chat Memory and Save ticket), Telegram (Telegram Trigger and Reply on Telegram).
+3. ShopAnywhere tools (MCP Client) → Endpoint: the Production URL from Step 2.
+4. request_approval → Workflow: "Day 4.2 - Human approval (sub-workflow)". Check the 7 inputs are still filled.
+5. Settings (⋯ at the top) → Error Workflow → "Day 4.4 - Error alerts". Do the same in 4.1 and 4.2.
+6. Unpublish your Day 3 workflow (only one workflow can use the bot), then save and **publish** 4.3.
 
-### Step 6: Test on Telegram
+### Step 6: Before you test
+Clear the chat memory in Supabase, so old answers don't get copied:
+```sql
+DELETE FROM n8n_chat_histories;
+```
 
-The data is shared, so if someone already refunded or cancelled an order before you, you'll get a different answer. In that case, pick another order of the same kind from the list in `backend/README.md`.
+### Step 7: Test on Telegram
 
-These should get an answer straight away:
+The data is shared, so if someone already refunded or cancelled an order before you, you'll get a different answer. Pick another order of the same kind from `backend/README.md`.
+
+No approval needed:
 
 | Message | Expected |
 |---|---|
@@ -307,22 +356,26 @@ These should get an answer straight away:
 | Where is SA-9999? | Can't find it, asks you to check the ID |
 | My email is diya.patel@example.com, what are my orders? | SA-1010, SA-1002, SA-1046 and SA-1006 |
 | What's the status of ticket T-2002? | Open, about a failed payment |
-| What payment methods do you accept? | From the FAQ, same as Day 3 |
+| What payment methods do you accept? | From the FAQ, with Sources |
+| I want to return SA-1006 | The return window is over. No approval is asked. |
 
-These need a person:
+With approval:
 
-| Message | Expected |
-|---|---|
-| I want a refund for SA-1001 | You get an email. Click Approve. Agent says the refund is approved. |
-| I want to return SA-1006 | Agent says the return window is over. No approval is asked. |
-| My payment for SA-1007 failed but money was taken | Message in Slack. Click Approve. Agent says the money will come back. |
-| Please cancel SA-1003 | Slack message. Click Approve. Agent says it's cancelled and the refund is on its way. |
-| Please cancel SA-1002 | Slack message. Click Decline. Agent says it can't be cancelled. |
+| Message | Click | Expected |
+|---|---|---|
+| I want a refund for SA-1001 | Approve in Gmail | Refund ID, amount and date |
+| My payment for SA-1007 failed but money was taken | Approve in Slack | The money will come back |
+| Please cancel SA-1003 | Approve in Slack | Cancelled, refund on its way |
+| Please cancel SA-1002 | Decline in Slack | The team couldn't approve it, nothing changed |
 
-After the refund, ask "What's the status of SA-1001?" - you'll see the refund in the reply. That confirms the backend database actually changed.
+After the refund, ask "What's the status of SA-1001?". The refund shows in the reply, so the backend database really changed.
 
-### Step 7: Test error handling
+### Step 8: Test the time limit
+1. In 4.2, open Ask manager (Gmail) → Options → Limit Wait Time → set **2 Minutes**. Save and publish.
+2. Ask for a refund for another order (for example SA-1020) and don't click anything.
+3. After 2 minutes you get: "our team couldn't check this request in time. Nothing has been changed..."
+4. Set it back to **2 Hours**.
 
-Fallback reply: in 4.3, change the OpenAI Chat Model's model to `wrong-model`, save, and send a message. After the retries you'll get the fallback reply, and a Slack message from Tell team agent failed with the error. Put the model back.
-
-Error alert: in 4.3, change the table in Save ticket (Postgres) to `wrong_table`, save, and send a message. This time the workflow fails and you get an alert in Slack. Put the table back.
+### Step 9: Test error handling
+- **Fallback reply:** in 4.3, set the OpenAI Chat Model's model to `wrong-model` (By ID), save and publish, send a message. After the retries you get "Sorry, something went wrong...". Put the model back.
+- **Error alert:** follow "To see it, test this" in section 8.
