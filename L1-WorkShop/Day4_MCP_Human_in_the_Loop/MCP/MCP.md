@@ -50,6 +50,19 @@ A company has 3 AI workflows: a support agent, an HR agent and a sales agent. Al
 
 Any other agent we build later, for example a returns agent, can connect to the same 4.1 server and use the same tools, without building them again.
 
+### Never Error in the 4.1 tools
+
+Each tool in 4.1 is an HTTP Request tool with **Options → Response → Never Error** on.
+
+- **Off** - if the backend answers with an error code, like 404 (not found) or 403 (wrong key), n8n treats it as a failure. The tool fails, and the agent gets only a general error, so it can't tell the customer what went wrong.
+- **On** - n8n doesn't fail. It gives the backend's answer to the agent as a normal result, even with a 404 or 403.
+
+Example: the customer asks "Where is my order SA-9999?". The backend answers 404 with `{"found": false, "error": "No order found with ID SA-9999."}`.
+- With Never Error, the agent reads it and replies: "We couldn't find order SA-9999. Please check the ID."
+- Without it, the tool fails, and the agent gives a confused answer or the customer gets the fallback reply.
+
+That's why the system message can say "If found = false, ask the customer to check the ID": the agent only sees `found: false` because of Never Error.
+
 ## When to use what
 
 | Use direct tools when | Use MCP when |
