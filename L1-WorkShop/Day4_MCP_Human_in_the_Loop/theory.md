@@ -121,7 +121,7 @@ So the order is always: read the data → ask for approval → make the change (
 
 ### The complete flow, step by step
 
-![Approval flow](approval_flow.png)
+![Approval flow](images/approval_flow.png)
 
 Purple is 4.3 (the agent), orange is 4.2 (approval), green is a change in the backend, red is no change.
 
